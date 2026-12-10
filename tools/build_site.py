@@ -23,7 +23,7 @@ WA_ICON = '<svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><p
 MAIL_ICON = '<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>'
 
 def icon(name, bg, size=84, stroke='#FFFFFF', svg=48):
-    return (f'<span class="ico" style="background:{bg};width:{size}px;height:{size}px">'
+    return (f'<span class="ico" style="background:{bg};width:{size}px;height:{size}px;--glow:{bg}66">'
             f'<svg width="{svg}" height="{svg}" viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="{stroke}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">{ICONS[name]}</svg></span>')
 
 CLUBS = [
@@ -35,7 +35,7 @@ CLUBS = [
       short='בונים עולמות, פותרים אתגרים ולומדים חשיבה הנדסית בתוך המשחק.',
       lead='בחוג המיינקראפט המשחק הופך לכלי למידה: מתכננים, בונים עולמות שלמים ופותרים אתגרים הנדסיים.',
       items=['תכנון ובנייה של מבנים ועולמות', 'לוגיקה ומעגלים עם רדסטון', 'עבודה בצוות על פרויקט משותף', 'צעדים ראשונים בתכנות']),
- dict(slug='coding', name='תכנות', icon='code', bg='#0A1B33', stroke='#FFFFFF',
+ dict(slug='coding', name='תכנות', icon='code', bg='#3B82F6', stroke='#FFFFFF',
       short='מהמשחק הראשון ועד אפליקציה: לומדים לחשוב כמו מתכנתים.',
       lead='בחוג התכנות הילדים לומדים לחשוב כמו מתכנתים ובונים משחקים, אנימציות ופרויקטים שעובדים באמת.',
       items=['תכנות בלוקים למתחילים ומעבר לשפת קוד', 'בניית משחקים ואנימציות', 'פתרון בעיות וחשיבה לוגית', 'פרויקט אישי לכל ילד']),
@@ -121,36 +121,56 @@ def footer(root):
 
 VIDEO = ''  # e.g. 'assets/beach.mp4' – when set, the video plays behind the hero instead of the illustration
 
-def wave(y, amp, period=240, width=2880, bottom=700):
+def wave(y, amp, period=240, width=2880, bottom=None):
     d = f'M0 {y} '
     x = 0
     while x < width:
-        d += f'Q{x + period/4} {y - amp} {x + period/2} {y} T{x + period} {y} '
+        d += f'Q{x + period/4:.0f} {y - amp:.1f} {x + period/2:.0f} {y:.1f} T{x + period:.0f} {y:.1f} '
         x += period
-    return d + f'V{bottom} H0 Z'
+    return d + (f'V{bottom} H0 Z' if bottom is not None else '')
+
+def neon_waves(top, bottom, n, amp0, amp1):
+    out = []
+    for i in range(n):
+        t = i / (n - 1)
+        y = top + (bottom - top) * t ** 1.7
+        cls = 'd1' if t < .34 else 'd2' if t < .67 else 'd3'
+        out.append(f'<g class="drift {cls}"><path d="{wave(y, amp0 + (amp1 - amp0) * t)}" fill="none" stroke="#22D3EE" stroke-opacity="{.18 + .62 * t:.2f}" stroke-width="{1 + 1.6 * t:.1f}"/></g>')
+    return ''.join(out)
+
+STARS = ''.join(f'<circle cx="{x}" cy="{y}" r="{r}" fill="#CFEFFF" opacity="{o}"/>' for x, y, r, o in [
+    (90, 60, 1.5, .7), (220, 140, 1, .5), (380, 40, 1.2, .6), (640, 90, 1, .5), (760, 30, 1.5, .7), (900, 150, 1, .4), (1040, 70, 1.3, .6),
+    (1180, 120, 1, .5), (1320, 50, 1.5, .7), (1400, 170, 1, .4), (520, 200, 1, .4), (300, 250, 1.2, .5)])
 
 SCENE = f"""<svg class="bg" viewBox="0 0 1440 700" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
-<defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7FCBEE"/><stop offset=".62" stop-color="#D9F3FC"/></linearGradient></defs>
+<defs>
+<linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#040915"/><stop offset=".57" stop-color="#0A2440"/><stop offset=".58" stop-color="#03101F"/><stop offset="1" stop-color="#020812"/></linearGradient>
+<linearGradient id="sun" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFC53D"/><stop offset="1" stop-color="#FF6B57"/></linearGradient>
+<radialGradient id="haze" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#22D3EE" stop-opacity=".35"/><stop offset="1" stop-color="#22D3EE" stop-opacity="0"/></radialGradient>
+<filter id="glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+<clipPath id="above"><rect width="1440" height="402"/></clipPath>
+</defs>
 <rect width="1440" height="700" fill="url(#sky)"/>
-<circle cx="560" cy="150" r="118" fill="#FFFFFF" opacity=".35"/><circle cx="560" cy="150" r="72" fill="#FFC53D"/>
-<g class="cloud" fill="#FFFFFF"><rect x="120" y="120" width="120" height="24" rx="4"/><rect x="150" y="96" width="60" height="24" rx="4"/><rect x="880" y="70" width="150" height="26" rx="4"/><rect x="920" y="44" width="70" height="26" rx="4"/><rect x="1200" y="150" width="110" height="22" rx="4"/><rect x="1230" y="128" width="50" height="22" rx="4"/></g>
-<g class="drift d1"><path d="{wave(470, 10)}" fill="#5DBFE4"/></g>
-<g class="drift d2"><path d="{wave(510, 14)}" fill="#2A9ED3"/></g>
-<g class="drift d3"><path d="{wave(555, 12)}" fill="#0E7DB4"/><path d="{wave(555, 12, bottom=562)}" fill="#FFFFFF" opacity=".5"/></g>
-<path d="M0 610 C260 570 520 640 820 650 S1260 640 1440 655 V700 H0 Z" fill="#F5DFAE"/>
-<path d="M0 640 C300 610 600 670 900 678 S1300 675 1440 690 V700 H0 Z" fill="#EBCB8B"/>
-<g transform="translate(130 0)"><g fill="none" stroke-linecap="round" stroke-linejoin="round">
-<path d="M220 650 C228 560 238 470 262 390" stroke="#0B5E86" stroke-width="14"/>
-<path d="M262 390 H200 L168 422 M262 390 H326 L358 422 M262 390 L222 350 H180 M262 390 L302 350 H346 M262 390 V328" stroke="#14B8A6" stroke-width="10"/>
+{STARS}
+<ellipse cx="480" cy="402" rx="520" ry="120" fill="url(#haze)"/>
+<g class="sun" clip-path="url(#above)"><circle cx="480" cy="372" r="120" fill="url(#sun)"/>
+<g fill="#0A2440"><rect x="340" y="336" width="280" height="5"/><rect x="340" y="352" width="280" height="7"/><rect x="340" y="370" width="280" height="9"/><rect x="340" y="390" width="280" height="12"/></g></g>
+<path d="M0 402 H1440" stroke="#22D3EE" stroke-width="2" filter="url(#glow)"/>
+<g stroke="#22D3EE" stroke-opacity=".12">{''.join(f'<path d="M720 402 L{x} 700"/>' for x in range(-1200, 2700, 180))}</g>
+<g filter="url(#glow)">{neon_waves(418, 690, 12, 2, 12)}</g>
+<g transform="translate(150 0)" filter="url(#glow)"><g fill="none" stroke-linecap="round" stroke-linejoin="round">
+<path d="M150 560 C158 470 168 380 192 300" stroke="#2DD4BF" stroke-width="7"/>
+<path d="M192 300 H130 L98 332 M192 300 H256 L288 332 M192 300 L152 260 H110 M192 300 L232 260 H276 M192 300 V238" stroke="#22D3EE" stroke-width="5"/>
+<path d="M90 560 H230" stroke="#2DD4BF" stroke-width="4" stroke-opacity=".6"/>
 </g>
-<g fill="#D9F3FC" stroke="#FF6B57" stroke-width="6"><circle cx="164" cy="428" r="9"/><circle cx="362" cy="428" r="9"/><circle cx="172" cy="350" r="9"/><circle cx="354" cy="350" r="9"/><circle cx="262" cy="318" r="9"/></g>
-<g fill="#FFC53D"><rect x="244" y="396" width="12" height="12" rx="2"/><rect x="264" y="400" width="12" height="12" rx="2"/></g></g>
+<g fill="#040915" stroke="#FF6B57" stroke-width="4"><circle cx="94" cy="337" r="7"/><circle cx="292" cy="337" r="7"/><circle cx="102" cy="260" r="7"/><circle cx="284" cy="260" r="7"/><circle cx="192" cy="230" r="7"/></g></g>
+<g class="bits"><g class="float"><rect x="590" y="150" width="12" height="12" rx="2" fill="#FFC53D"/><rect x="260" y="120" width="8" height="8" rx="1" fill="#22D3EE"/><rect x="420" y="190" width="10" height="10" rx="2" fill="#22D3EE"/></g>
+<g class="pulse"><rect x="630" y="235" width="10" height="10" rx="2" fill="#2DD4BF"/><rect x="560" y="60" width="8" height="8" rx="1" fill="#FFC53D"/><rect x="300" y="80" width="8" height="8" rx="1" fill="#FF6B57"/></g></g>
 </svg>"""
 
-SEA_STRIP = f"""<svg class="sea" viewBox="0 0 1440 110" preserveAspectRatio="none" aria-hidden="true">
-<g class="drift d1"><path d="{wave(30, 8, bottom=110)}" fill="#5DBFE4"/></g>
-<g class="drift d2"><path d="{wave(55, 10, bottom=110)}" fill="#2A9ED3"/></g>
-<g class="drift d3"><path d="{wave(80, 8, bottom=110)}" fill="#0E7DB4"/></g>
+SEA_STRIP = f"""<svg class="sea" viewBox="0 0 1440 130" preserveAspectRatio="none" aria-hidden="true">
+<path d="M0 8 H1440" stroke="#22D3EE" stroke-opacity=".5" stroke-width="1.5"/>
+{neon_waves(20, 126, 7, 2, 9)}
 </svg>"""
 
 def home():
@@ -162,6 +182,7 @@ def home():
 <main>
 <section class="hero">{video}{SCENE}<div class="wrap">
 <div class="txt">
+<div class="chip"><i></i>חממת חוגי טכנולוגיה · קריית ים</div>
 <h1>כאן גדלים היוצרים של המחר<span>שונית – חממת חוגי הטכנולוגיה של מתנ״ס קריית ים</span></h1>
 <p>רובוטיקה, מיינקראפט, תכנות, סייבר ותלת־ממד, מול הים של קריית ים. כמו בשונית, כל חוג הוא ענף אחר, וכולם מחוברים לאותו מעגל.</p>
 <div class="ctas"><a class="btn btn-alt" href="#clubs">לכל החוגים</a><a class="btn btn-wa" href="#contact">{WA_ICON}דברו איתנו</a></div>
