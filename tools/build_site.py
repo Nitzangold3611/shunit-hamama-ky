@@ -84,16 +84,17 @@ def head(title, search, root):
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{title}</title>
 <meta name="claude:search" content="{html.escape(search)}">
+<link rel="icon" type="image/png" href="{root}assets/favicon.png">
 <meta name="description" content="{html.escape(search)}">
 {FONTS}
 <link rel="stylesheet" href="{root}assets/style.css">
 </head>'''
 
 def header(root, current):
-    links = [('index.html', 'ראשי', 'home'), ('index.html#clubs', 'החוגים', 'clubs'), ('schools.html', 'בבתי הספר', 'schools'), ('events.html', 'אירועים בשונית', 'events'), ('#contact', 'צרו קשר', 'contact')]
+    links = [('index.html', 'ראשי', 'home'), ('index.html#clubs', 'החוגים', 'clubs'), ('schools.html', 'בבתי הספר', 'schools'), ('events.html', 'אירועים בחממה', 'events'), ('#contact', 'צרו קשר', 'contact')]
     nav = ''.join(f'<a href="{(root + h) if not h.startswith("#") else h}"{" aria-current=page" if k == current else ""}>{t}</a>' for h, t, k in links)
     return f'''<header class="top"><div class="wrap">
-<a class="brand" href="{root}index.html">{LOGO.format(s=48, aria='aria-hidden="true"')}<span><b>שונית</b><small>חממת חוגי הטכנולוגיה · מתנ״ס קריית ים</small></span></a>
+<a class="brand" href="{root}index.html"><img class="logo" src="{root}assets/logo-hamama.png" alt="" width="60" height="61"><span><b>חממת ים</b><small>חוגי טכנולוגיה · מתנ״ס קריית ים</small></span></a>
 <nav class="nav" aria-label="ניווט ראשי">{nav}</nav>
 </div></header>'''
 
@@ -135,8 +136,8 @@ def contact(club, title, intro, select=False, events=False):
 
 def footer(root):
     return f'''<footer class="foot"><div class="wrap">
-<div class="partners"><img src="{root}assets/matnas-logo.png" alt="רשת המתנ״סים קריית ים"><img src="{root}assets/kiryat-yam-logo.png" alt="עיריית קריית ים"></div>
-<p>שונית – חממת חוגי הטכנולוגיה של מתנ״ס קריית ים</p>
+<div class="partners"><img src="{root}assets/logo-hamama.png" alt="חממת ים"><img src="{root}assets/matnas-logo.png" alt="רשת המתנ״סים קריית ים"><img src="{root}assets/kiryat-yam-logo.png" alt="עיריית קריית ים"></div>
+<p>חממת ים – חוגי הטכנולוגיה של מתנ״ס קריית ים</p>
 </div></footer>
 <a class="fab" href="https://wa.me/" target="_blank" rel="noopener" aria-label="שליחת הודעה בוואטסאפ">{WA_ICON.replace('width="24" height="24"', 'width="32" height="32"').replace('currentColor', '#FFFFFF')}</a>
 <script src="{root}assets/site.js"></script>
@@ -203,27 +204,28 @@ def home():
              f'<source src="{VIDEO}-360.mp4" type="video/mp4" media="(max-width: 700px)"><source src="{VIDEO}-720.mp4" type="video/mp4"></video>'
              '<div class="shade" aria-hidden="true"></div>') if VIDEO else ''
     cards = ''.join(f'''<a class="card" href="clubs/{c["slug"]}.html">{icon(c["icon"], c["bg"], stroke=c["stroke"])}<h3>{c["name"]}</h3><p>{c["short"]}</p><span class="more">לפרטים ולהרשמה ←</span></a>''' for c in CLUBS)
-    return (head('שונית – חממת חוגי הטכנולוגיה של קריית ים',
+    return (head('חממת ים – חוגי הטכנולוגיה של קריית ים',
                  'אתר חממת חוגי הטכנולוגיה של מתנ״ס קריית ים: רובוטיקה, מיינקראפט, תכנות, סייבר ובינה מלאכותית, ועיצוב בתלת־ממד וחיתוך עץ. הורים מוצאים חוג, קוראים עליו ושולחים פנייה בוואטסאפ או במייל. עיצוב כחול לילה עם אלמוג שבנוי ממעגל חשמלי.', '')
      + '<body>' + header('', 'home') + f'''
 <main>
 <section class="hero">{video}{SCENE}<div class="wrap">
 <div class="txt">
+<img class="hero-logo" src="assets/logo-hamama.png" alt="לוגו חממת ים: חממה מעל הים עם ילדים, מחשבים ורובוט" width="150" height="152">
 <div class="chip"><i></i>חממת חוגי טכנולוגיה · קריית ים</div>
-<h1>כאן גדלים היוצרים של המחר<span>שונית – חממת חוגי הטכנולוגיה של מתנ״ס קריית ים</span></h1>
-<p>רובוטיקה, מיינקראפט, תכנות, סייבר ותלת־ממד, מול הים של קריית ים. כמו בשונית, כל חוג הוא ענף אחר, וכולם מחוברים לאותו מעגל.</p>
+<h1>כאן גדלים היוצרים של המחר<span>חממת ים – חוגי הטכנולוגיה של מתנ״ס קריית ים</span></h1>
+<p>רובוטיקה, מיינקראפט, תכנות, סייבר ותלת־ממד, בחממה אחת מול הים של קריית ים, שבה כל רעיון מקבל מקום לצמוח.</p>
 <div class="ctas"><a class="btn btn-alt" href="#clubs">לכל החוגים</a><a class="btn btn-wa" href="#contact">{WA_ICON}דברו איתנו</a></div>
 </div>
 </div></section>
 
 <section class="band" id="clubs"><div class="wrap">
-<div class="head"><h2>ענפי השונית</h2><p>בחרו חוג כדי לקרוא עליו ולשלוח פנייה.</p></div>
+<div class="head"><h2>החוגים בחממה</h2><p>בחרו חוג כדי לקרוא עליו ולשלוח פנייה.</p></div>
 <div class="grid">{cards}</div>
 <a class="schools-cta" href="schools.html"><span><b>חוגים בבתי הספר</b>רובוטיקה, מיינקראפט, סייבר ואנגלית מדוברת בבתי הספר בעיר. מסננים לפי בית ספר ונרשמים.</span><span class="btn btn-alt">לרשימת החוגים</span></a>
 </div></section>
 
 <section class="band" style="padding-top:0"><div class="wrap">
-<div class="head"><h2>למה בשונית?</h2></div>
+<div class="head"><h2>למה חממת ים?</h2></div>
 <div class="why">
 <div><h3>כרטיס ניסיון</h3><p>3 מפגשי ניסיון בחוגים שונים, ובוחרים את מה שהכי מתאים.</p></div>
 <div><h3>תגי הישג</h3><p>כמו במשחק: תג על כל פרויקט ושלב, שמעודד התמדה.</p></div>
@@ -232,13 +234,13 @@ def home():
 </div></section>
 
 <section class="band events"><div class="wrap">
-<div><h2>אירוע קטן? בואו לשונית</h2><p>המקום להשכרה לאירועים קטנים: ימי הולדת, סדנאות, מפגשים וימי גיבוש.</p></div>
+<div><h2>אירוע קטן? בואו לחממה</h2><p>המקום להשכרה לאירועים קטנים: ימי הולדת, סדנאות, מפגשים וימי גיבוש.</p></div>
 <a class="btn btn-mail" href="events.html">לפרטים על השכרה</a>
 </div></section>
 ''' + contact('כללי', 'רוצים לשמוע עוד?', 'השאירו פרטים ושלחו לנו בוואטסאפ או במייל, ונחזור אליכם.', select=True) + '</main>' + footer(''))
 
 def club_page(c):
-    return (head(f'חוג {c["name"]} – שונית קריית ים', f'עמוד חוג {c["name"]} בשונית, חממת חוגי הטכנולוגיה של מתנ״ס קריית ים: מה עושים בחוג, פרטים ושליחת פנייה בוואטסאפ או במייל.', '../')
+    return (head(f'חוג {c["name"]} – חממת ים', f'עמוד חוג {c["name"]} בחממת ים, חוגי הטכנולוגיה של מתנ״ס קריית ים: מה עושים בחוג, פרטים ושליחת פנייה בוואטסאפ או במייל.', '../')
      + f'<body data-club="{c["name"]}">' + header('../', 'clubs') + f'''
 <main>
 <section class="band chero">{SEA_STRIP}<div class="wrap" style="display:block">
@@ -259,19 +261,19 @@ def club_page(c):
 </div>
 <aside class="facts" aria-label="פרטי החוג">
 <h2 style="font-size:24px">פרטים</h2>
-<dl><dt>גילאים</dt><dd>יעודכן בקרוב</dd><dt>ימים ושעות</dt><dd>יעודכן בקרוב</dd><dt>מחיר</dt><dd>יעודכן בקרוב</dd><dt>מקום</dt><dd>שונית, מתנ״ס קריית ים</dd></dl>
+<dl><dt>גילאים</dt><dd>יעודכן בקרוב</dd><dt>ימים ושעות</dt><dd>יעודכן בקרוב</dd><dt>מחיר</dt><dd>יעודכן בקרוב</dd><dt>מקום</dt><dd>חממת ים, מתנ״ס קריית ים</dd></dl>
 <p class="note">לפרטים מלאים שלחו לנו פנייה.</p>
 </aside>
 </div></section>
 ''' + contact(c["name"], f'רוצים להצטרף לחוג {c["name"]}?', 'השאירו פרטים ושלחו בוואטסאפ או במייל, ונחזור אליכם עם כל הפרטים.') + '</main>' + footer('../'))
 
 def events_page():
-    return (head('אירועים בשונית – השכרת המקום', 'עמוד השכרת חממת שונית במתנ״ס קריית ים לאירועים קטנים: ימי הולדת, סדנאות, מפגשים וימי גיבוש, עם טופס פנייה בוואטסאפ או במייל.', '')
+    return (head('אירועים בחממה – השכרת המקום', 'עמוד השכרת חממת ים במתנ״ס קריית ים לאירועים קטנים: ימי הולדת, סדנאות, מפגשים וימי גיבוש, עם טופס פנייה בוואטסאפ או במייל.', '')
      + '<body data-club="השכרה לאירוע">' + header('', 'events') + f'''
 <main>
 <section class="band chero">{SEA_STRIP}<div class="wrap">
 {icon("party", "#FF6B57", size=120, svg=68)}
-<div><h1>אירועים בשונית</h1><p>המקום להשכרה לאירועים קטנים, בתוך חממה מלאה בטכנולוגיה.</p></div>
+<div><h1>אירועים בחממה</h1><p>המקום להשכרה לאירועים קטנים, בתוך חממה מלאה בטכנולוגיה.</p></div>
 </div></section>
 <section class="band cbody"><div class="wrap">
 <div>
@@ -282,7 +284,7 @@ def events_page():
 </div>
 <aside class="facts" aria-label="פרטי ההשכרה">
 <h2 style="font-size:24px">פרטים</h2>
-<dl><dt>מספר משתתפים</dt><dd>יעודכן בקרוב</dd><dt>מחיר</dt><dd>יעודכן בקרוב</dd><dt>מקום</dt><dd>שונית, מתנ״ס קריית ים</dd></dl>
+<dl><dt>מספר משתתפים</dt><dd>יעודכן בקרוב</dd><dt>מחיר</dt><dd>יעודכן בקרוב</dd><dt>מקום</dt><dd>חממת ים, מתנ״ס קריית ים</dd></dl>
 </aside>
 </div></section>
 ''' + contact('השכרה לאירוע', 'מתכננים אירוע?', 'ספרו לנו על האירוע ושלחו בוואטסאפ או במייל.', events=True) + '</main>' + footer(''))
@@ -304,12 +306,12 @@ def schools_page():
 </article>""")
     sopt = ''.join(f'<option>{x}</option>' for x in schools)
     kopt = ''.join(f'<option>{x}</option>' for x in kinds)
-    return (head('חוגים בבתי הספר – שונית קריית ים', 'רשימת החוגים של שונית שמתקיימים בבתי הספר בקריית ים: רובוטיקה, מיינקראפט, סייבר ואנגלית מדוברת. מסננים לפי בית ספר ולפי חוג, ונרשמים לכל חוג בוואטסאפ או במייל.', '')
+    return (head('חוגים בבתי הספר – חממת ים', 'רשימת החוגים של חממת ים שמתקיימים בבתי הספר בקריית ים: רובוטיקה, מיינקראפט, סייבר ואנגלית מדוברת. מסננים לפי בית ספר ולפי חוג, ונרשמים לכל חוג בוואטסאפ או במייל.', '')
      + '<body data-club="כללי">' + header('', 'schools') + f"""
 <main>
 <section class="band chero">{SEA_STRIP}<div class="wrap">
 {icon("cube", "#22D3EE", size=120, stroke="#03141C", svg=68)}
-<div><h1>חוגים בבתי הספר</h1><p>החוגים של שונית מגיעים גם לבתי הספר בעיר. בחרו בית ספר או חוג, ונרשמים בוואטסאפ או במייל.</p></div>
+<div><h1>חוגים בבתי הספר</h1><p>החוגים של חממת ים מגיעים גם לבתי הספר בעיר. בחרו בית ספר או חוג, ונרשמים בוואטסאפ או במייל.</p></div>
 </div></section>
 <section class="band" style="padding-top:40px"><div class="wrap">
 <form class="filters" role="search" aria-label="סינון חוגים" onsubmit="return false">

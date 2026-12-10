@@ -13,7 +13,7 @@ const SHONIT = {
   if (fab) {
     const club = document.body.dataset.club;
     fab.href = waLink(club === 'השכרה לאירוע' ? 'שלום, אשמח לפרטים על השכרת המקום לאירוע'
-      : club ? `שלום, אשמח לפרטים על חוג ${club} בשונית` : 'שלום, אשמח לפרטים על החוגים בשונית');
+      : club ? `שלום, אשמח לפרטים על חוג ${club} בחממת ים` : 'שלום, אשמח לפרטים על החוגים בחממת ים');
   }
 
   for (const el of document.querySelectorAll('.js-wa-text')) el.textContent = SHONIT.whatsappDisplay || 'מספר יעודכן בקרוב';
@@ -29,7 +29,7 @@ const SHONIT = {
     const compose = () => {
       const club = val('club');
       const about = club === 'השכרה לאירוע' ? 'אשמח לפרטים על השכרת המקום לאירוע.'
-        : club && club !== 'כללי' ? `אשמח לפרטים על חוג ${club} בשונית.` : 'אשמח לפרטים על החוגים בשונית.';
+        : club && club !== 'כללי' ? `אשמח לפרטים על חוג ${club} בחממת ים.` : 'אשמח לפרטים על החוגים בחממת ים.';
       const lines = [`שלום, שמי ${val('name') || '—'}.`, about, `טלפון: ${val('phone') || '—'}`];
       if (val('age')) lines.push(`גיל הילד/ה: ${val('age')}`);
       if (val('details')) lines.push(`פרטי האירוע: ${val('details')}`);
@@ -79,7 +79,7 @@ const SHONIT = {
         status.className = 'status err';
         status.textContent = 'לא הצלחנו לשלוח מכאן. אפשר לשלוח את הפנייה ישירות במייל: ';
         const a = document.createElement('a');
-        a.href = 'mailto:' + (SHONIT.email || '') + '?subject=' + encodeURIComponent('פנייה מאתר שונית – ' + (val('club') || 'כללי')) + '&body=' + encodeURIComponent(compose());
+        a.href = 'mailto:' + (SHONIT.email || '') + '?subject=' + encodeURIComponent('פנייה מאתר חממת ים – ' + (val('club') || 'כללי')) + '&body=' + encodeURIComponent(compose());
         a.textContent = SHONIT.email || 'פתיחת המייל';
         status.append(a);
       }
