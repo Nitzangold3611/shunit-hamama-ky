@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>ניהול – חממת ים</title>
+<link rel="icon" type="image/png" href="/assets/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700;800&family=Assistant:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/admin/admin.css?v=1">
+</head>
+<body>
+<div id="login" class="login" hidden>
+  <form id="login-form" class="login-card">
+    <img src="/assets/logo-hamama.png" alt="" width="110" height="111">
+    <h1>ניהול חממת ים</h1>
+    <label>סיסמה<input type="password" name="password" autocomplete="current-password" required></label>
+    <button class="b b-pri" type="submit">כניסה</button>
+    <p class="msg" role="alert"></p>
+  </form>
+</div>
+
+<div id="app" class="app" hidden>
+  <aside class="rail">
+    <div class="rail-brand"><img src="/assets/logo-hamama.png" alt="" width="44" height="44"><b>חממת ים</b></div>
+    <nav id="rail-nav" aria-label="ניהול">
+      <button data-view="dash">לוח בקרה</button>
+      <button data-view="inbox">פניות והרשמות <span class="badge" id="b-inbox"></span></button>
+      <button data-view="birthdays">ימי הולדת ואירועים <span class="badge" id="b-bd"></span></button>
+      <button data-view="clubs">חוגים ותכנים</button>
+      <button data-view="schools">חוגים בבתי הספר</button>
+      <button data-view="settings">הגדרות</button>
+    </nav>
+    <div class="rail-foot">
+      <a href="/" target="_blank" rel="noopener">לאתר ↗</a>
+      <button id="logout" class="linkbtn">יציאה</button>
+      <div id="env" class="env"></div>
+    </div>
+  </aside>
+  <main class="main">
+    <div class="bar" id="savebar" hidden>
+      <span>יש שינויים שלא נשמרו</span>
+      <button class="b b-ghost" id="discard">ביטול השינויים</button>
+      <button class="b b-pri" id="save">שמירה</button>
+    </div>
+    <div id="view"></div>
+  </main>
+</div>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+<script src="/admin/admin.js?v=1"></script>
+</body>
+</html>
