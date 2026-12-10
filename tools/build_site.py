@@ -119,33 +119,53 @@ def footer(root):
 </html>
 '''
 
-SCENE = '''<svg class="scene" viewBox="0 0 520 440" role="img" aria-label="שונית אלמוגים שבנויה ממסלולי מעגל חשמלי, עם פיקסלים במקום בועות">
-<path d="M0 410 Q130 380 260 405 T520 400 V440 H0 Z" fill="#13294A"/>
-<g fill="none" stroke-linecap="round" stroke-linejoin="round">
-<path d="M260 430 V120 M260 330 H190 L160 300 V210 M160 260 H110 M260 280 H330 L370 240 V150 M370 200 H430 M260 220 H220 L200 200 V160" stroke="#14B8A6" stroke-width="14"/>
-<path d="M90 430 V300 M90 360 H50 V320 M90 340 H130 L150 320" stroke="#FF6B57" stroke-width="12"/>
-<path d="M450 430 V290 M450 350 H490 V310 M450 330 H410 L395 315" stroke="#FFC53D" stroke-width="12"/>
+VIDEO = ''  # e.g. 'assets/beach.mp4' – when set, the video plays behind the hero instead of the illustration
+
+def wave(y, amp, period=240, width=2880, bottom=700):
+    d = f'M0 {y} '
+    x = 0
+    while x < width:
+        d += f'Q{x + period/4} {y - amp} {x + period/2} {y} T{x + period} {y} '
+        x += period
+    return d + f'V{bottom} H0 Z'
+
+SCENE = f"""<svg class="bg" viewBox="0 0 1440 700" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+<defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7FCBEE"/><stop offset=".62" stop-color="#D9F3FC"/></linearGradient></defs>
+<rect width="1440" height="700" fill="url(#sky)"/>
+<circle cx="560" cy="150" r="118" fill="#FFFFFF" opacity=".35"/><circle cx="560" cy="150" r="72" fill="#FFC53D"/>
+<g class="cloud" fill="#FFFFFF"><rect x="120" y="120" width="120" height="24" rx="4"/><rect x="150" y="96" width="60" height="24" rx="4"/><rect x="880" y="70" width="150" height="26" rx="4"/><rect x="920" y="44" width="70" height="26" rx="4"/><rect x="1200" y="150" width="110" height="22" rx="4"/><rect x="1230" y="128" width="50" height="22" rx="4"/></g>
+<g class="drift d1"><path d="{wave(470, 10)}" fill="#5DBFE4"/></g>
+<g class="drift d2"><path d="{wave(510, 14)}" fill="#2A9ED3"/></g>
+<g class="drift d3"><path d="{wave(555, 12)}" fill="#0E7DB4"/><path d="{wave(555, 12, bottom=562)}" fill="#FFFFFF" opacity=".5"/></g>
+<path d="M0 610 C260 570 520 640 820 650 S1260 640 1440 655 V700 H0 Z" fill="#F5DFAE"/>
+<path d="M0 640 C300 610 600 670 900 678 S1300 675 1440 690 V700 H0 Z" fill="#EBCB8B"/>
+<g transform="translate(130 0)"><g fill="none" stroke-linecap="round" stroke-linejoin="round">
+<path d="M220 650 C228 560 238 470 262 390" stroke="#0B5E86" stroke-width="14"/>
+<path d="M262 390 H200 L168 422 M262 390 H326 L358 422 M262 390 L222 350 H180 M262 390 L302 350 H346 M262 390 V328" stroke="#14B8A6" stroke-width="10"/>
 </g>
-<g fill="#0A1B33" stroke-width="8">
-<circle cx="260" cy="104" r="15" stroke="#FF6B57"/><circle cx="160" cy="194" r="15" stroke="#FF6B57"/><circle cx="96" cy="260" r="15" stroke="#FF6B57"/><circle cx="370" cy="134" r="15" stroke="#FF6B57"/><circle cx="444" cy="200" r="15" stroke="#FF6B57"/><circle cx="200" cy="146" r="13" stroke="#FFC53D"/>
-<circle cx="50" cy="308" r="11" stroke="#14B8A6"/><circle cx="160" cy="312" r="11" stroke="#14B8A6"/><circle cx="490" cy="298" r="11" stroke="#14B8A6"/><circle cx="384" cy="306" r="11" stroke="#14B8A6"/>
-</g>
-<g fill="#FFC53D"><rect x="230" y="40" width="18" height="18" rx="3"/><rect x="300" y="20" width="14" height="14" rx="3"/><rect x="120" y="140" width="16" height="16" rx="3"/><rect x="410" y="90" width="18" height="18" rx="3"/><rect x="460" y="40" width="12" height="12" rx="2"/><rect x="60" y="210" width="12" height="12" rx="2"/></g>
-</svg>'''
+<g fill="#D9F3FC" stroke="#FF6B57" stroke-width="6"><circle cx="164" cy="428" r="9"/><circle cx="362" cy="428" r="9"/><circle cx="172" cy="350" r="9"/><circle cx="354" cy="350" r="9"/><circle cx="262" cy="318" r="9"/></g>
+<g fill="#FFC53D"><rect x="244" y="396" width="12" height="12" rx="2"/><rect x="264" y="400" width="12" height="12" rx="2"/></g></g>
+</svg>"""
+
+SEA_STRIP = f"""<svg class="sea" viewBox="0 0 1440 110" preserveAspectRatio="none" aria-hidden="true">
+<g class="drift d1"><path d="{wave(30, 8, bottom=110)}" fill="#5DBFE4"/></g>
+<g class="drift d2"><path d="{wave(55, 10, bottom=110)}" fill="#2A9ED3"/></g>
+<g class="drift d3"><path d="{wave(80, 8, bottom=110)}" fill="#0E7DB4"/></g>
+</svg>"""
 
 def home():
+    video = f'<video class="bgvid" autoplay muted loop playsinline src="{VIDEO}"></video>' if VIDEO else ''
     cards = ''.join(f'''<a class="card" href="clubs/{c["slug"]}.html">{icon(c["icon"], c["bg"], stroke=c["stroke"])}<h3>{c["name"]}</h3><p>{c["short"]}</p><span class="more">לפרטים ולהרשמה ←</span></a>''' for c in CLUBS)
     return (head('שונית – חממת חוגי הטכנולוגיה של קריית ים',
                  'אתר חממת חוגי הטכנולוגיה של מתנ״ס קריית ים: רובוטיקה, מיינקראפט, תכנות, סייבר ובינה מלאכותית, ועיצוב בתלת־ממד וחיתוך עץ. הורים מוצאים חוג, קוראים עליו ושולחים פנייה בוואטסאפ או במייל. עיצוב כחול לילה עם אלמוג שבנוי ממעגל חשמלי.', '')
      + '<body>' + header('', 'home') + f'''
 <main>
-<section class="hero"><div class="wrap">
-<div>
+<section class="hero">{video}{SCENE}<div class="wrap">
+<div class="txt">
 <h1>כאן גדלים היוצרים של המחר<span>שונית – חממת חוגי הטכנולוגיה של מתנ״ס קריית ים</span></h1>
-<p>רובוטיקה, מיינקראפט, תכנות, סייבר ותלת־ממד תחת קורת גג אחת. כמו בשונית, כל חוג הוא ענף אחר, וכולם מחוברים לאותו מעגל.</p>
+<p>רובוטיקה, מיינקראפט, תכנות, סייבר ותלת־ממד, מול הים של קריית ים. כמו בשונית, כל חוג הוא ענף אחר, וכולם מחוברים לאותו מעגל.</p>
 <div class="ctas"><a class="btn btn-alt" href="#clubs">לכל החוגים</a><a class="btn btn-wa" href="#contact">{WA_ICON}דברו איתנו</a></div>
 </div>
-{SCENE}
 </div></section>
 
 <section class="band" id="clubs"><div class="wrap">
@@ -172,7 +192,7 @@ def club_page(c):
     return (head(f'חוג {c["name"]} – שונית קריית ים', f'עמוד חוג {c["name"]} בשונית, חממת חוגי הטכנולוגיה של מתנ״ס קריית ים: מה עושים בחוג, פרטים ושליחת פנייה בוואטסאפ או במייל.', '../')
      + f'<body data-club="{c["name"]}">' + header('../', 'clubs') + f'''
 <main>
-<section class="band chero"><div class="wrap" style="display:block">
+<section class="band chero">{SEA_STRIP}<div class="wrap" style="display:block">
 <div class="crumbs"><a href="../index.html">ראשי</a> · <a href="../index.html#clubs">החוגים</a></div>
 <div style="display:flex;align-items:center;gap:28px;flex-wrap:wrap">
 {icon(c["icon"], c["bg"], size=120, stroke=c["stroke"], svg=68)}
@@ -200,7 +220,7 @@ def events_page():
     return (head('אירועים בשונית – השכרת המקום', 'עמוד השכרת חממת שונית במתנ״ס קריית ים לאירועים קטנים: ימי הולדת, סדנאות, מפגשים וימי גיבוש, עם טופס פנייה בוואטסאפ או במייל.', '')
      + '<body data-club="השכרה לאירוע">' + header('', 'events') + f'''
 <main>
-<section class="band chero"><div class="wrap">
+<section class="band chero">{SEA_STRIP}<div class="wrap">
 {icon("party", "#FF6B57", size=120, svg=68)}
 <div><h1>אירועים בשונית</h1><p>המקום להשכרה לאירועים קטנים, בתוך חממה מלאה בטכנולוגיה.</p></div>
 </div></section>
