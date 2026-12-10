@@ -31,23 +31,33 @@ CLUBS = [
  dict(slug='robotics', name='רובוטיקה', icon='robot', bg='#FF6B57', stroke='#FFFFFF',
       short='בונים רובוטים, מחברים חיישנים ומנועים ומתכנתים אותם לבצע משימות.',
       lead='בחוג הרובוטיקה הילדים בונים רובוטים מאפס, מחברים חיישנים ומנועים ומלמדים אותם לבצע משימות.',
+      ages='יעודכן בקרוב', school='רובוטיקה',
       items=['בנייה של רובוטים ומנגנונים', 'תכנות התנהגות בעזרת חיישנים', 'משימות ואתגרים בעבודת צוות', 'פרויקט מסכם שמוצג ביום ההדגמות']),
  dict(slug='minecraft', name='מיינקראפט', icon='cube', bg='#14B8A6', stroke='#FFFFFF',
       short='בונים עולמות, פותרים אתגרים ולומדים חשיבה הנדסית בתוך המשחק.',
       lead='בחוג המיינקראפט המשחק הופך לכלי למידה: מתכננים, בונים עולמות שלמים ופותרים אתגרים הנדסיים.',
+      ages='יעודכן בקרוב', school='מיינקראפט',
       items=['תכנון ובנייה של מבנים ועולמות', 'לוגיקה ומעגלים עם רדסטון', 'עבודה בצוות על פרויקט משותף', 'צעדים ראשונים בתכנות']),
  dict(slug='coding', name='תכנות', icon='code', bg='#3B82F6', stroke='#FFFFFF',
       short='מהמשחק הראשון ועד אפליקציה: לומדים לחשוב כמו מתכנתים.',
       lead='בחוג התכנות הילדים לומדים לחשוב כמו מתכנתים ובונים משחקים, אנימציות ופרויקטים שעובדים באמת.',
+      ages='יעודכן בקרוב', school=None,
       items=['תכנות בלוקים למתחילים ומעבר לשפת קוד', 'בניית משחקים ואנימציות', 'פתרון בעיות וחשיבה לוגית', 'פרויקט אישי לכל ילד']),
  dict(slug='cyber-ai', name='סייבר ובינה מלאכותית', icon='shield', bg='#FFC53D', stroke='#0A1B33',
       short='מכירים את העולם הדיגיטלי מבפנים, ולומדים להשתמש בבינה מלאכותית בחוכמה.',
       lead='בחוג הסייבר והבינה המלאכותית הילדים מגלים איך העולם הדיגיטלי עובד, איך שומרים על עצמנו ברשת ואיך משתמשים בכלי בינה מלאכותית בחוכמה.',
+      ages='כיתות ב׳–ו׳', school='סייבר',
       items=['גלישה בטוחה וזיהוי ניסיונות הונאה', 'סיסמאות, הצפנה ואתגרי סייבר', 'יצירה בעזרת כלי בינה מלאכותית', 'חשיבה ביקורתית על מה שרואים ברשת']),
  dict(slug='3d-wood', name='עיצוב בתלת־ממד וחיתוך עץ', icon='printer', bg='#14B8A6', stroke='#FFFFFF',
       short='מרעיון לחפץ אמיתי: מעצבים במחשב, מדפיסים בתלת־ממד וחותכים בעץ.',
       lead='בחוג העיצוב בתלת־ממד וחיתוך העץ רעיון הופך לחפץ אמיתי: מעצבים במחשב, מדפיסים במדפסת תלת־ממד וחותכים חלקים מעץ.',
+      ages='יעודכן בקרוב', school=None,
       items=['עיצוב מודלים בתוכנת תלת־ממד', 'הדפסה במדפסת תלת־ממד', 'תכנון וחיתוך חלקים מעץ', 'כל ילד יוצא עם מוצרים שהכין בעצמו']),
+ dict(slug='english', name='אנגלית מדוברת', icon='chat', bg='#A78BFA', stroke='#0A1B33', home=False,
+      short='מדברים אנגלית בביטחון, דרך משחק, שיחה ופעילות.',
+      lead='בחוג האנגלית המדוברת הילדים מתרגלים לדבר אנגלית בביטחון, בקבוצה קטנה ובאווירה של משחק, בלי לחץ של מבחנים.',
+      ages='כיתות א׳–ב׳ ומעלה (לפי בית הספר)', school='אנגלית מדוברת',
+      items=['שיחה באנגלית דרך משחקים ושירים', 'אוצר מילים לחיי היום־יום', 'הבנת הנשמע וביטוי בעל פה', 'ביטחון לדבר מול הקבוצה']),
 ]
 
 # Clubs that run inside schools (from the handwritten list, 2026-12-10)
@@ -55,7 +65,7 @@ SCHOOL_CLUB_TYPES = {
   'רובוטיקה': dict(icon='robot', bg='#FF6B57', stroke='#FFFFFF', page='robotics'),
   'מיינקראפט': dict(icon='cube', bg='#14B8A6', stroke='#FFFFFF', page='minecraft'),
   'סייבר': dict(icon='shield', bg='#FFC53D', stroke='#0A1B33', page='cyber-ai'),
-  'אנגלית מדוברת': dict(icon='chat', bg='#A78BFA', stroke='#0A1B33', page=None),
+  'אנגלית מדוברת': dict(icon='chat', bg='#A78BFA', stroke='#0A1B33', page='english'),
 }
 DAYS = ['א׳', 'ב׳', 'ג׳', 'ד׳', 'ה׳']
 SCHOOL_CLUBS = [
@@ -203,7 +213,7 @@ def home():
     video = (f'<video class="bgvid" autoplay muted loop playsinline preload="auto" poster="{VIDEO}-poster.jpg" aria-hidden="true">'
              f'<source src="{VIDEO}-360.mp4" type="video/mp4" media="(max-width: 700px)"><source src="{VIDEO}-720.mp4" type="video/mp4"></video>'
              '<div class="shade" aria-hidden="true"></div>') if VIDEO else ''
-    cards = ''.join(f'''<a class="card" href="clubs/{c["slug"]}.html">{icon(c["icon"], c["bg"], stroke=c["stroke"])}<h3>{c["name"]}</h3><p>{c["short"]}</p><span class="more">לפרטים ולהרשמה ←</span></a>''' for c in CLUBS)
+    cards = ''.join(f'''<a class="card" href="clubs/{c["slug"]}.html">{icon(c["icon"], c["bg"], stroke=c["stroke"])}<h3>{c["name"]}</h3><p>{c["short"]}</p><span class="more">מידע נוסף ←</span></a>''' for c in CLUBS if c.get('home', True))
     return (head('חממת ים – חוגי הטכנולוגיה של קריית ים',
                  'אתר חממת חוגי הטכנולוגיה של מתנ״ס קריית ים: רובוטיקה, מיינקראפט, תכנות, סייבר ובינה מלאכותית, ועיצוב בתלת־ממד וחיתוך עץ. הורים מוצאים חוג, קוראים עליו ושולחים פנייה בוואטסאפ או במייל. עיצוב כחול לילה עם אלמוג שבנוי ממעגל חשמלי.', '')
      + '<body>' + header('', 'home') + f'''
@@ -239,7 +249,18 @@ def home():
 </div></section>
 ''' + contact('כללי', 'רוצים לשמוע עוד?', 'השאירו פרטים ושלחו לנו בוואטסאפ או במייל, ונחזור אליכם.', select=True) + '</main>' + footer(''))
 
+ALTS = {'robotics': 'ילדים בונים ובודקים רובוט יחד עם מדריכה', 'minecraft': 'ילדים בונים יחד מבנים מקוביות צבעוניות', 'coding': 'ילדה עובדת על מחשב נייד', 'cyber-ai': 'מסך מחשב עם קוד באור כחול', '3d-wood': 'מדפסת תלת־ממד מדפיסה דגם', 'english': 'ילדים בכיתה מקשיבים ומשתתפים'}
+
+def school_list(c):
+    rows = [r for r in SCHOOL_CLUBS if c.get('school') and r[1] == c['school']]
+    if not rows:
+        return ''
+    rows.sort(key=lambda r: (DAYS.index(r[2]), r[0]))
+    li = ''.join(f'<li><b>{r[0]}</b> · יום {r[2]}' + (f' · {r[3]}' if r[3] else '') + (f' · {r[4]}' if r[4] else '') + '</li>' for r in rows)
+    return f'<h2>בבתי הספר</h2><ul class="slist">{li}</ul><p class="note" style="margin:-12px 0 24px"><a href="../schools.html">לכל החוגים בבתי הספר והרשמה</a></p>'
+
 def club_page(c):
+    c = dict(c, alt=ALTS[c['slug']])
     return (head(f'חוג {c["name"]} – חממת ים', f'עמוד חוג {c["name"]} בחממת ים, חוגי הטכנולוגיה של מתנ״ס קריית ים: מה עושים בחוג, פרטים ושליחת פנייה בוואטסאפ או במייל.', '../')
      + f'<body data-club="{c["name"]}">' + header('../', 'clubs') + f'''
 <main>
@@ -253,15 +274,18 @@ def club_page(c):
 
 <section class="band cbody"><div class="wrap">
 <div>
+<figure class="cimg"><img src="../assets/club-{c["slug"]}.jpg" alt="{c["alt"]}" width="1200" height="675" loading="eager"></figure>
 <h2>על החוג</h2>
 <p style="margin:0 0 24px">{c["lead"]}</p>
 <h2>מה עושים בחוג</h2>
 <ul>{''.join(f'<li>{i}</li>' for i in c["items"])}</ul>
-<a class="btn btn-alt" href="#contact">לשיעור ניסיון</a>
+{school_list(c)}
+<a class="btn btn-alt" href="#contact">לשיעור ניסיון ולהרשמה</a>
 </div>
 <aside class="facts" aria-label="פרטי החוג">
+<div class="ages"><span>גילאים</span><b>{c["ages"]}</b></div>
 <h2 style="font-size:24px">פרטים</h2>
-<dl><dt>גילאים</dt><dd>יעודכן בקרוב</dd><dt>ימים ושעות</dt><dd>יעודכן בקרוב</dd><dt>מחיר</dt><dd>יעודכן בקרוב</dd><dt>מקום</dt><dd>חממת ים, מתנ״ס קריית ים</dd></dl>
+<dl><dt>ימים ושעות</dt><dd>{'ראו רשימה לפי בית ספר' if c.get('school') else 'יעודכן בקרוב'}</dd><dt>מחיר</dt><dd>יעודכן בקרוב</dd><dt>מקום</dt><dd>{'בבתי הספר ובחממת ים' if c.get('school') else 'חממת ים, מתנ״ס קריית ים'}</dd></dl>
 <p class="note">לפרטים מלאים שלחו לנו פנייה.</p>
 </aside>
 </div></section>
@@ -297,7 +321,7 @@ def schools_page():
     for school, club, day, time, note in rows:
         t = SCHOOL_CLUB_TYPES[club]
         when = f'יום {day}' + (f' · {time}' if time else '')
-        more = f'<a class="lnk" href="clubs/{t["page"]}.html">על החוג</a>' if t['page'] else ''
+        more = f'<a class="btn btn-info sm" href="clubs/{t["page"]}.html">מידע נוסף על החוג</a>' if t['page'] else ''
         cards.append(f"""<article class="sc" data-school="{school}" data-club="{club}" data-day="{day}" data-time="{time}">
 <div class="sc-top">{icon(t["icon"], t["bg"], size=56, stroke=t["stroke"], svg=32)}<div><h3>{club}</h3><div class="where">בית ספר {school}</div></div></div>
 <div class="when"><span>{when}</span>{f'<span class="tag">{note}</span>' if note else ''}</div>
