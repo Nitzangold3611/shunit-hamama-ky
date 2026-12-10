@@ -117,3 +117,13 @@ const SHONIT = {
     apply();
   }
 }
+
+/* background video: respect reduced motion, keep the poster if autoplay is blocked */
+{
+  const v = document.querySelector('.hero .bgvid');
+  if (v) {
+    const rm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (rm) { v.removeAttribute('autoplay'); v.pause(); }
+    else { const p = v.play && v.play(); if (p && p.catch) p.catch(() => {}); }
+  }
+}

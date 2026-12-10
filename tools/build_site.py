@@ -144,7 +144,7 @@ def footer(root):
 </html>
 '''
 
-VIDEO = ''  # e.g. 'assets/beach.mp4' – when set, the video plays behind the hero instead of the illustration
+VIDEO = 'assets/hero-beach'  # sunset over the sea, Mixkit clip 27196 (free license); e.g. 'assets/beach.mp4' – when set, the video plays behind the hero instead of the illustration
 
 def wave(y, amp, period=240, width=2880, bottom=None):
     d = f'M0 {y} '
@@ -199,7 +199,11 @@ SEA_STRIP = f"""<svg class="sea" viewBox="0 0 1440 130" preserveAspectRatio="non
 </svg>"""
 
 def home():
-    video = f'<video class="bgvid" autoplay muted loop playsinline src="{VIDEO}"></video>' if VIDEO else ''
+    video = (f'<video class="bgvid" autoplay muted loop playsinline preload="auto" poster="{VIDEO}-poster.jpg" aria-hidden="true">'
+             f'<source src="{VIDEO}-360.mp4" type="video/mp4" media="(max-width: 700px)"><source src="{VIDEO}-720.mp4" type="video/mp4"></video>'
+             '<div class="shade" aria-hidden="true"></div>'
+             f'<svg class="techwaves" viewBox="0 0 1440 160" preserveAspectRatio="none" aria-hidden="true"><g filter="url(#tglow)">{neon_waves(30, 156, 8, 2, 10)}</g>'
+             '<defs><filter id="tglow" x="-10%" y="-50%" width="120%" height="200%"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs></svg>') if VIDEO else ''
     cards = ''.join(f'''<a class="card" href="clubs/{c["slug"]}.html">{icon(c["icon"], c["bg"], stroke=c["stroke"])}<h3>{c["name"]}</h3><p>{c["short"]}</p><span class="more">לפרטים ולהרשמה ←</span></a>''' for c in CLUBS)
     return (head('שונית – חממת חוגי הטכנולוגיה של קריית ים',
                  'אתר חממת חוגי הטכנולוגיה של מתנ״ס קריית ים: רובוטיקה, מיינקראפט, תכנות, סייבר ובינה מלאכותית, ועיצוב בתלת־ממד וחיתוך עץ. הורים מוצאים חוג, קוראים עליו ושולחים פנייה בוואטסאפ או במייל. עיצוב כחול לילה עם אלמוג שבנוי ממעגל חשמלי.', '')
