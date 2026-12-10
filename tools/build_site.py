@@ -1,0 +1,226 @@
+"""Generate the static Shonit website (Hebrew, RTL) into the folder given as argv[1]."""
+import sys, os, html
+
+OUT = sys.argv[1]
+
+LOGO = '''<svg width="{s}" height="{s}" viewBox="0 0 120 120" {aria}>
+<rect width="120" height="120" rx="28" fill="#13294A"/>
+<path d="M60 100 V40 M60 80 H44 L36 72 V50 M36 64 H27 M60 70 H74 L84 60 V42 M84 54 H96" fill="none" stroke="#14B8A6" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M22 100 H98" stroke="#FF6B57" stroke-width="6" stroke-linecap="round"/>
+<g fill="#13294A" stroke="#FF6B57" stroke-width="4"><circle cx="36" cy="45" r="5"/><circle cx="22" cy="64" r="5"/><circle cx="84" cy="37" r="5"/><circle cx="101" cy="54" r="5"/><circle cx="60" cy="35" r="5"/></g>
+<g fill="#FFC53D"><rect x="42" y="17" width="7" height="7" rx="1"/><rect x="70" y="12" width="7" height="7" rx="1"/><rect x="92" y="20" width="6" height="6" rx="1"/><rect x="24" y="30" width="5" height="5" rx="1"/></g>
+</svg>'''
+
+ICONS = {
+ 'robot': '<rect x="9" y="14" width="30" height="24" rx="6"/><path d="M24 14 V7 M15 44 V38 M33 44 V38 M4 24 V30 M44 24 V30 M19 32 H29"/><circle cx="24" cy="6" r="2"/><circle cx="18" cy="25" r="2.5"/><circle cx="30" cy="25" r="2.5"/>',
+ 'cube': '<path d="M24 5 L41 14 V34 L24 43 L7 34 V14 Z M7 14 L24 23 L41 14 M24 23 V43"/>',
+ 'code': '<path d="M16 14 L6 24 L16 34 M32 14 L42 24 L32 34 M27 10 L21 38"/>',
+ 'shield': '<path d="M24 5 L40 11 V23 C40 33 33 40 24 43 C15 40 8 33 8 23 V11 Z"/><rect x="17" y="22" width="14" height="11" rx="2"/><path d="M20 22 V18 A4 4 0 0 1 28 18 V22"/>',
+ 'printer': '<rect x="6" y="8" width="36" height="12" rx="3"/><path d="M24 20 V26 M18 26 H30 L27 31 H21 Z M14 42 H34 M17 38 H31 M20 34 H28 M38 30 L44 36"/>',
+ 'party': '<path d="M8 42 L18 14 L34 30 Z M14 30 L22 34 M11 37 L16 39"/><path d="M28 10 V6 M36 16 H42 M34 10 L38 6 M40 26 L44 28"/>',
+}
+WA_ICON = '<svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.2-.4.3-.4.8-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.8 11.9 11.9 0 0 0 4.6 4c1.7.7 2.4.8 3.2.7.5-.1 1.5-.6 1.8-1.2.2-.6.2-1.1.1-1.2l-.4-.2z"/></svg>'
+MAIL_ICON = '<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>'
+
+def icon(name, bg, size=84, stroke='#FFFFFF', svg=48):
+    return (f'<span class="ico" style="background:{bg};width:{size}px;height:{size}px">'
+            f'<svg width="{svg}" height="{svg}" viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="{stroke}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">{ICONS[name]}</svg></span>')
+
+CLUBS = [
+ dict(slug='robotics', name='רובוטיקה', icon='robot', bg='#FF6B57', stroke='#FFFFFF',
+      short='בונים רובוטים, מחברים חיישנים ומנועים ומתכנתים אותם לבצע משימות.',
+      lead='בחוג הרובוטיקה הילדים בונים רובוטים מאפס, מחברים חיישנים ומנועים ומלמדים אותם לבצע משימות.',
+      items=['בנייה של רובוטים ומנגנונים', 'תכנות התנהגות בעזרת חיישנים', 'משימות ואתגרים בעבודת צוות', 'פרויקט מסכם שמוצג ביום ההדגמות']),
+ dict(slug='minecraft', name='מיינקראפט', icon='cube', bg='#14B8A6', stroke='#FFFFFF',
+      short='בונים עולמות, פותרים אתגרים ולומדים חשיבה הנדסית בתוך המשחק.',
+      lead='בחוג המיינקראפט המשחק הופך לכלי למידה: מתכננים, בונים עולמות שלמים ופותרים אתגרים הנדסיים.',
+      items=['תכנון ובנייה של מבנים ועולמות', 'לוגיקה ומעגלים עם רדסטון', 'עבודה בצוות על פרויקט משותף', 'צעדים ראשונים בתכנות']),
+ dict(slug='coding', name='תכנות', icon='code', bg='#0A1B33', stroke='#FFFFFF',
+      short='מהמשחק הראשון ועד אפליקציה: לומדים לחשוב כמו מתכנתים.',
+      lead='בחוג התכנות הילדים לומדים לחשוב כמו מתכנתים ובונים משחקים, אנימציות ופרויקטים שעובדים באמת.',
+      items=['תכנות בלוקים למתחילים ומעבר לשפת קוד', 'בניית משחקים ואנימציות', 'פתרון בעיות וחשיבה לוגית', 'פרויקט אישי לכל ילד']),
+ dict(slug='cyber-ai', name='סייבר ובינה מלאכותית', icon='shield', bg='#FFC53D', stroke='#0A1B33',
+      short='מכירים את העולם הדיגיטלי מבפנים, ולומדים להשתמש בבינה מלאכותית בחוכמה.',
+      lead='בחוג הסייבר והבינה המלאכותית הילדים מגלים איך העולם הדיגיטלי עובד, איך שומרים על עצמנו ברשת ואיך משתמשים בכלי בינה מלאכותית בחוכמה.',
+      items=['גלישה בטוחה וזיהוי ניסיונות הונאה', 'סיסמאות, הצפנה ואתגרי סייבר', 'יצירה בעזרת כלי בינה מלאכותית', 'חשיבה ביקורתית על מה שרואים ברשת']),
+ dict(slug='3d-wood', name='עיצוב בתלת־ממד וחיתוך עץ', icon='printer', bg='#14B8A6', stroke='#FFFFFF',
+      short='מרעיון לחפץ אמיתי: מעצבים במחשב, מדפיסים בתלת־ממד וחותכים בעץ.',
+      lead='בחוג העיצוב בתלת־ממד וחיתוך העץ רעיון הופך לחפץ אמיתי: מעצבים במחשב, מדפיסים במדפסת תלת־ממד וחותכים חלקים מעץ.',
+      items=['עיצוב מודלים בתוכנת תלת־ממד', 'הדפסה במדפסת תלת־ממד', 'תכנון וחיתוך חלקים מעץ', 'כל ילד יוצא עם מוצרים שהכין בעצמו']),
+]
+
+FONTS = '<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&family=Assistant:wght@400;600;700&display=swap" rel="stylesheet">'
+
+def head(title, search, root):
+    return f'''<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{title}</title>
+<meta name="claude:search" content="{html.escape(search)}">
+<meta name="description" content="{html.escape(search)}">
+{FONTS}
+<link rel="stylesheet" href="{root}assets/style.css">
+</head>'''
+
+def header(root, current):
+    links = [('index.html', 'ראשי', 'home'), ('index.html#clubs', 'החוגים', 'clubs'), ('events.html', 'אירועים בשונית', 'events'), ('#contact', 'צרו קשר', 'contact')]
+    nav = ''.join(f'<a href="{(root + h) if not h.startswith("#") else h}"{" aria-current=page" if k == current else ""}>{t}</a>' for h, t, k in links)
+    return f'''<header class="top"><div class="wrap">
+<a class="brand" href="{root}index.html">{LOGO.format(s=48, aria='aria-hidden="true"')}<span><b>שונית</b><small>חממת חוגי הטכנולוגיה · מתנ״ס קריית ים</small></span></a>
+<nav class="nav" aria-label="ניווט ראשי">{nav}</nav>
+</div></header>'''
+
+def contact(club, title, intro, select=False, events=False):
+    if select:
+        opts = ''.join(f'<option>{c["name"]}</option>' for c in CLUBS)
+        club_field = f'<label>במה אתם מתעניינים?<select name="club"><option>כללי</option>{opts}<option>השכרה לאירוע</option></select></label>'
+    else:
+        club_field = f'<input type="hidden" name="club" value="{club}">'
+    # every form carries the same field names so Netlify Forms keeps all of them
+    third = ('<input type="hidden" name="age" value=""><label>פרטי האירוע <span>(סוג, תאריך משוער, מספר משתתפים)</span><input name="details" autocomplete="off"></label>' if events
+             else '<input type="hidden" name="details" value=""><label>גיל הילד/ה <span>(לא חובה)</span><input name="age" inputmode="numeric" autocomplete="off"></label>')
+    return f'''<section class="band contact" id="contact"><div class="wrap">
+<div>
+<h2>{title}</h2>
+<p>{intro}</p>
+<div class="direct">
+<div>וואטסאפ: <span class="js-wa-text"></span></div>
+<div>מייל: <a class="js-mail-text"></a></div>
+</div>
+</div>
+<form class="cform" name="contact" method="POST" data-netlify="true" netlify-honeypot="bot-field" novalidate>
+<input type="hidden" name="form-name" value="contact">
+<p hidden><label>לא למלא <input name="bot-field"></label></p>
+{club_field}
+<div class="row2">
+<label>שם מלא<input name="name" autocomplete="name" required></label>
+<label>טלפון<input name="phone" type="tel" autocomplete="tel" inputmode="tel" required></label>
+</div>
+{third}
+<label>הודעה <span>(לא חובה)</span><textarea name="message"></textarea></label>
+<div class="sendrow">
+<a class="btn btn-wa js-wa" href="https://wa.me/" target="_blank" rel="noopener">{WA_ICON}שליחה בוואטסאפ</a>
+<button class="btn btn-mail" type="submit">{MAIL_ICON}שליחה במייל</button>
+</div>
+<div class="status" role="status" aria-live="polite"></div>
+</form>
+</div></section>'''
+
+def footer(root):
+    return f'''<footer class="foot"><div class="wrap">
+<div class="partners"><img src="{root}assets/matnas-logo.png" alt="רשת המתנ״סים קריית ים"><img src="{root}assets/kiryat-yam-logo.png" alt="עיריית קריית ים"></div>
+<p>שונית – חממת חוגי הטכנולוגיה של מתנ״ס קריית ים</p>
+</div></footer>
+<a class="fab" href="https://wa.me/" target="_blank" rel="noopener" aria-label="שליחת הודעה בוואטסאפ">{WA_ICON.replace('width="24" height="24"', 'width="32" height="32"').replace('currentColor', '#FFFFFF')}</a>
+<script src="{root}assets/site.js"></script>
+</body>
+</html>
+'''
+
+SCENE = '''<svg class="scene" viewBox="0 0 520 440" role="img" aria-label="שונית אלמוגים שבנויה ממסלולי מעגל חשמלי, עם פיקסלים במקום בועות">
+<path d="M0 410 Q130 380 260 405 T520 400 V440 H0 Z" fill="#13294A"/>
+<g fill="none" stroke-linecap="round" stroke-linejoin="round">
+<path d="M260 430 V120 M260 330 H190 L160 300 V210 M160 260 H110 M260 280 H330 L370 240 V150 M370 200 H430 M260 220 H220 L200 200 V160" stroke="#14B8A6" stroke-width="14"/>
+<path d="M90 430 V300 M90 360 H50 V320 M90 340 H130 L150 320" stroke="#FF6B57" stroke-width="12"/>
+<path d="M450 430 V290 M450 350 H490 V310 M450 330 H410 L395 315" stroke="#FFC53D" stroke-width="12"/>
+</g>
+<g fill="#0A1B33" stroke-width="8">
+<circle cx="260" cy="104" r="15" stroke="#FF6B57"/><circle cx="160" cy="194" r="15" stroke="#FF6B57"/><circle cx="96" cy="260" r="15" stroke="#FF6B57"/><circle cx="370" cy="134" r="15" stroke="#FF6B57"/><circle cx="444" cy="200" r="15" stroke="#FF6B57"/><circle cx="200" cy="146" r="13" stroke="#FFC53D"/>
+<circle cx="50" cy="308" r="11" stroke="#14B8A6"/><circle cx="160" cy="312" r="11" stroke="#14B8A6"/><circle cx="490" cy="298" r="11" stroke="#14B8A6"/><circle cx="384" cy="306" r="11" stroke="#14B8A6"/>
+</g>
+<g fill="#FFC53D"><rect x="230" y="40" width="18" height="18" rx="3"/><rect x="300" y="20" width="14" height="14" rx="3"/><rect x="120" y="140" width="16" height="16" rx="3"/><rect x="410" y="90" width="18" height="18" rx="3"/><rect x="460" y="40" width="12" height="12" rx="2"/><rect x="60" y="210" width="12" height="12" rx="2"/></g>
+</svg>'''
+
+def home():
+    cards = ''.join(f'''<a class="card" href="clubs/{c["slug"]}.html">{icon(c["icon"], c["bg"], stroke=c["stroke"])}<h3>{c["name"]}</h3><p>{c["short"]}</p><span class="more">לפרטים ולהרשמה ←</span></a>''' for c in CLUBS)
+    return (head('שונית – חממת חוגי הטכנולוגיה של קריית ים',
+                 'אתר חממת חוגי הטכנולוגיה של מתנ״ס קריית ים: רובוטיקה, מיינקראפט, תכנות, סייבר ובינה מלאכותית, ועיצוב בתלת־ממד וחיתוך עץ. הורים מוצאים חוג, קוראים עליו ושולחים פנייה בוואטסאפ או במייל. עיצוב כחול לילה עם אלמוג שבנוי ממעגל חשמלי.', '')
+     + '<body>' + header('', 'home') + f'''
+<main>
+<section class="hero"><div class="wrap">
+<div>
+<h1>כאן גדלים היוצרים של המחר<span>שונית – חממת חוגי הטכנולוגיה של מתנ״ס קריית ים</span></h1>
+<p>רובוטיקה, מיינקראפט, תכנות, סייבר ותלת־ממד תחת קורת גג אחת. כמו בשונית, כל חוג הוא ענף אחר, וכולם מחוברים לאותו מעגל.</p>
+<div class="ctas"><a class="btn btn-alt" href="#clubs">לכל החוגים</a><a class="btn btn-wa" href="#contact">{WA_ICON}דברו איתנו</a></div>
+</div>
+{SCENE}
+</div></section>
+
+<section class="band" id="clubs"><div class="wrap">
+<div class="head"><h2>ענפי השונית</h2><p>בחרו חוג כדי לקרוא עליו ולשלוח פנייה.</p></div>
+<div class="grid">{cards}</div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+<div class="head"><h2>למה בשונית?</h2></div>
+<div class="why">
+<div><h3>כרטיס ניסיון</h3><p>3 מפגשי ניסיון בחוגים שונים, ובוחרים את מה שהכי מתאים.</p></div>
+<div><h3>תגי הישג</h3><p>כמו במשחק: תג על כל פרויקט ושלב, שמעודד התמדה.</p></div>
+<div><h3>יום הדגמות</h3><p>הילדים מציגים להורים רובוטים, עולמות ופרויקטים שבנו.</p></div>
+</div>
+</div></section>
+
+<section class="band events"><div class="wrap">
+<div><h2>אירוע קטן? בואו לשונית</h2><p>המקום להשכרה לאירועים קטנים: ימי הולדת, סדנאות, מפגשים וימי גיבוש.</p></div>
+<a class="btn btn-mail" href="events.html">לפרטים על השכרה</a>
+</div></section>
+''' + contact('כללי', 'רוצים לשמוע עוד?', 'השאירו פרטים ושלחו לנו בוואטסאפ או במייל, ונחזור אליכם.', select=True) + '</main>' + footer(''))
+
+def club_page(c):
+    return (head(f'חוג {c["name"]} – שונית קריית ים', f'עמוד חוג {c["name"]} בשונית, חממת חוגי הטכנולוגיה של מתנ״ס קריית ים: מה עושים בחוג, פרטים ושליחת פנייה בוואטסאפ או במייל.', '../')
+     + f'<body data-club="{c["name"]}">' + header('../', 'clubs') + f'''
+<main>
+<section class="band chero"><div class="wrap" style="display:block">
+<div class="crumbs"><a href="../index.html">ראשי</a> · <a href="../index.html#clubs">החוגים</a></div>
+<div style="display:flex;align-items:center;gap:28px;flex-wrap:wrap">
+{icon(c["icon"], c["bg"], size=120, stroke=c["stroke"], svg=68)}
+<div><h1>{c["name"]}</h1><p>{c["short"]}</p></div>
+</div>
+</div></section>
+
+<section class="band cbody"><div class="wrap">
+<div>
+<h2>על החוג</h2>
+<p style="margin:0 0 24px">{c["lead"]}</p>
+<h2>מה עושים בחוג</h2>
+<ul>{''.join(f'<li>{i}</li>' for i in c["items"])}</ul>
+<a class="btn btn-alt" href="#contact">לשיעור ניסיון</a>
+</div>
+<aside class="facts" aria-label="פרטי החוג">
+<h2 style="font-size:24px">פרטים</h2>
+<dl><dt>גילאים</dt><dd>יעודכן בקרוב</dd><dt>ימים ושעות</dt><dd>יעודכן בקרוב</dd><dt>מחיר</dt><dd>יעודכן בקרוב</dd><dt>מקום</dt><dd>שונית, מתנ״ס קריית ים</dd></dl>
+<p class="note">לפרטים מלאים שלחו לנו פנייה.</p>
+</aside>
+</div></section>
+''' + contact(c["name"], f'רוצים להצטרף לחוג {c["name"]}?', 'השאירו פרטים ושלחו בוואטסאפ או במייל, ונחזור אליכם עם כל הפרטים.') + '</main>' + footer('../'))
+
+def events_page():
+    return (head('אירועים בשונית – השכרת המקום', 'עמוד השכרת חממת שונית במתנ״ס קריית ים לאירועים קטנים: ימי הולדת, סדנאות, מפגשים וימי גיבוש, עם טופס פנייה בוואטסאפ או במייל.', '')
+     + '<body data-club="השכרה לאירוע">' + header('', 'events') + f'''
+<main>
+<section class="band chero"><div class="wrap">
+{icon("party", "#FF6B57", size=120, svg=68)}
+<div><h1>אירועים בשונית</h1><p>המקום להשכרה לאירועים קטנים, בתוך חממה מלאה בטכנולוגיה.</p></div>
+</div></section>
+<section class="band cbody"><div class="wrap">
+<div>
+<h2>למה זה מתאים?</h2>
+<ul><li>ימי הולדת לילדים</li><li>סדנאות ומפגשים</li><li>ימי גיבוש לקבוצות קטנות</li></ul>
+<p style="margin:0 0 24px">ספרו לנו מה אתם מתכננים ונחזור אליכם עם כל הפרטים.</p>
+<a class="btn btn-alt" href="#contact">לבדיקת זמינות</a>
+</div>
+<aside class="facts" aria-label="פרטי ההשכרה">
+<h2 style="font-size:24px">פרטים</h2>
+<dl><dt>מספר משתתפים</dt><dd>יעודכן בקרוב</dd><dt>מחיר</dt><dd>יעודכן בקרוב</dd><dt>מקום</dt><dd>שונית, מתנ״ס קריית ים</dd></dl>
+</aside>
+</div></section>
+''' + contact('השכרה לאירוע', 'מתכננים אירוע?', 'ספרו לנו על האירוע ושלחו בוואטסאפ או במייל.', events=True) + '</main>' + footer(''))
+
+os.makedirs(os.path.join(OUT, 'clubs'), exist_ok=True)
+open(os.path.join(OUT, 'index.html'), 'w').write(home())
+open(os.path.join(OUT, 'events.html'), 'w').write(events_page())
+for c in CLUBS:
+    open(os.path.join(OUT, 'clubs', c['slug'] + '.html'), 'w').write(club_page(c))
+print('built', 2 + len(CLUBS), 'pages')
