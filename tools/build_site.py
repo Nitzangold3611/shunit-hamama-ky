@@ -17,6 +17,7 @@ ICONS = {
  'code': '<path d="M16 14 L6 24 L16 34 M32 14 L42 24 L32 34 M27 10 L21 38"/>',
  'shield': '<path d="M24 5 L40 11 V23 C40 33 33 40 24 43 C15 40 8 33 8 23 V11 Z"/><rect x="17" y="22" width="14" height="11" rx="2"/><path d="M20 22 V18 A4 4 0 0 1 28 18 V22"/>',
  'printer': '<rect x="6" y="8" width="36" height="12" rx="3"/><path d="M24 20 V26 M18 26 H30 L27 31 H21 Z M14 42 H34 M17 38 H31 M20 34 H28 M38 30 L44 36"/>',
+ 'chat': '<path d="M8 10 H40 A4 4 0 0 1 44 14 V30 A4 4 0 0 1 40 34 H22 L12 42 V34 H8 A4 4 0 0 1 4 30 V14 A4 4 0 0 1 8 10 Z M14 20 H34 M14 26 H28"/>',
  'party': '<path d="M8 42 L18 14 L34 30 Z M14 30 L22 34 M11 37 L16 39"/><path d="M28 10 V6 M36 16 H42 M34 10 L38 6 M40 26 L44 28"/>',
 }
 WA_ICON = '<svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.2-.4.3-.4.8-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.8 11.9 11.9 0 0 0 4.6 4c1.7.7 2.4.8 3.2.7.5-.1 1.5-.6 1.8-1.2.2-.6.2-1.1.1-1.2l-.4-.2z"/></svg>'
@@ -49,6 +50,30 @@ CLUBS = [
       items=['עיצוב מודלים בתוכנת תלת־ממד', 'הדפסה במדפסת תלת־ממד', 'תכנון וחיתוך חלקים מעץ', 'כל ילד יוצא עם מוצרים שהכין בעצמו']),
 ]
 
+# Clubs that run inside schools (from the handwritten list, 2026-12-10)
+SCHOOL_CLUB_TYPES = {
+  'רובוטיקה': dict(icon='robot', bg='#FF6B57', stroke='#FFFFFF', page='robotics'),
+  'מיינקראפט': dict(icon='cube', bg='#14B8A6', stroke='#FFFFFF', page='minecraft'),
+  'סייבר': dict(icon='shield', bg='#FFC53D', stroke='#0A1B33', page='cyber-ai'),
+  'אנגלית מדוברת': dict(icon='chat', bg='#A78BFA', stroke='#0A1B33', page=None),
+}
+DAYS = ['א׳', 'ב׳', 'ג׳', 'ד׳', 'ה׳']
+SCHOOL_CLUBS = [
+  # school, club, day, time, note
+  ('סביונים', 'רובוטיקה', 'א׳', '', ''),
+  ('סביונים', 'אנגלית מדוברת', 'ג׳', '', 'לכיתות א׳–ב׳'),
+  ('עלומים', 'רובוטיקה', 'א׳', '', ''),
+  ('עלומים', 'אנגלית מדוברת', 'ב׳', '', ''),
+  ('עלומים', 'מיינקראפט', 'ג׳', '', ''),
+  ('גלים', 'רובוטיקה', 'ב׳', '', '2 קבוצות'),
+  ('גלים', 'אנגלית מדוברת', 'ג׳', '', ''),
+  ('גלים', 'סייבר', 'ד׳', '13:45–14:30', ''),
+  ('אורים', 'סייבר', 'א׳', '12:45', ''),
+  ('אורים', 'אנגלית מדוברת', 'ג׳', '', '2 קבוצות'),
+  ('אורים', 'רובוטיקה', 'ד׳', '13:30', ''),
+  ('אמירים', 'אנגלית מדוברת', 'ה׳', '', ''),
+]
+
 FONTS = '<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&family=Assistant:wght@400;600;700&display=swap" rel="stylesheet">'
 
 def head(title, search, root):
@@ -65,7 +90,7 @@ def head(title, search, root):
 </head>'''
 
 def header(root, current):
-    links = [('index.html', 'ראשי', 'home'), ('index.html#clubs', 'החוגים', 'clubs'), ('events.html', 'אירועים בשונית', 'events'), ('#contact', 'צרו קשר', 'contact')]
+    links = [('index.html', 'ראשי', 'home'), ('index.html#clubs', 'החוגים', 'clubs'), ('schools.html', 'בבתי הספר', 'schools'), ('events.html', 'אירועים בשונית', 'events'), ('#contact', 'צרו קשר', 'contact')]
     nav = ''.join(f'<a href="{(root + h) if not h.startswith("#") else h}"{" aria-current=page" if k == current else ""}>{t}</a>' for h, t, k in links)
     return f'''<header class="top"><div class="wrap">
 <a class="brand" href="{root}index.html">{LOGO.format(s=48, aria='aria-hidden="true"')}<span><b>שונית</b><small>חממת חוגי הטכנולוגיה · מתנ״ס קריית ים</small></span></a>
@@ -192,6 +217,7 @@ def home():
 <section class="band" id="clubs"><div class="wrap">
 <div class="head"><h2>ענפי השונית</h2><p>בחרו חוג כדי לקרוא עליו ולשלוח פנייה.</p></div>
 <div class="grid">{cards}</div>
+<a class="schools-cta" href="schools.html"><span><b>חוגים בבתי הספר</b>רובוטיקה, מיינקראפט, סייבר ואנגלית מדוברת בבתי הספר בעיר. מסננים לפי בית ספר ונרשמים.</span><span class="btn btn-alt">לרשימת החוגים</span></a>
 </div></section>
 
 <section class="band" style="padding-top:0"><div class="wrap">
@@ -259,9 +285,47 @@ def events_page():
 </div></section>
 ''' + contact('השכרה לאירוע', 'מתכננים אירוע?', 'ספרו לנו על האירוע ושלחו בוואטסאפ או במייל.', events=True) + '</main>' + footer(''))
 
+def schools_page():
+    rows = sorted(SCHOOL_CLUBS, key=lambda r: (DAYS.index(r[2]), r[0]))
+    schools = sorted({r[0] for r in SCHOOL_CLUBS})
+    kinds = sorted({r[1] for r in SCHOOL_CLUBS})
+    cards = []
+    for school, club, day, time, note in rows:
+        t = SCHOOL_CLUB_TYPES[club]
+        when = f'יום {day}' + (f' · {time}' if time else '')
+        more = f'<a class="lnk" href="clubs/{t["page"]}.html">על החוג</a>' if t['page'] else ''
+        cards.append(f"""<article class="sc" data-school="{school}" data-club="{club}" data-day="{day}" data-time="{time}">
+<div class="sc-top">{icon(t["icon"], t["bg"], size=56, stroke=t["stroke"], svg=32)}<div><h3>{club}</h3><div class="where">בית ספר {school}</div></div></div>
+<div class="when"><span>{when}</span>{f'<span class="tag">{note}</span>' if note else ''}</div>
+<div class="reg"><span class="reg-l">הרשמה:</span><a class="btn btn-wa sm js-reg-wa" href="https://wa.me/" target="_blank" rel="noopener" aria-label="הרשמה לחוג {club} בבית ספר {school} בוואטסאפ">{WA_ICON}וואטסאפ</a><a class="btn btn-mail sm js-reg-mail" href="mailto:" aria-label="הרשמה לחוג {club} בבית ספר {school} במייל">{MAIL_ICON}מייל</a></div>
+{more}
+</article>""")
+    sopt = ''.join(f'<option>{x}</option>' for x in schools)
+    kopt = ''.join(f'<option>{x}</option>' for x in kinds)
+    return (head('חוגים בבתי הספר – שונית קריית ים', 'רשימת החוגים של שונית שמתקיימים בבתי הספר בקריית ים: רובוטיקה, מיינקראפט, סייבר ואנגלית מדוברת. מסננים לפי בית ספר ולפי חוג, ונרשמים לכל חוג בוואטסאפ או במייל.', '')
+     + '<body data-club="כללי">' + header('', 'schools') + f"""
+<main>
+<section class="band chero">{SEA_STRIP}<div class="wrap">
+{icon("cube", "#22D3EE", size=120, stroke="#03141C", svg=68)}
+<div><h1>חוגים בבתי הספר</h1><p>החוגים של שונית מגיעים גם לבתי הספר בעיר. בחרו בית ספר או חוג, ונרשמים בוואטסאפ או במייל.</p></div>
+</div></section>
+<section class="band" style="padding-top:40px"><div class="wrap">
+<form class="filters" role="search" aria-label="סינון חוגים" onsubmit="return false">
+<label>בית ספר<select id="f-school"><option value="">כל בתי הספר</option>{sopt}</select></label>
+<label>חוג<select id="f-club"><option value="">כל החוגים</option>{kopt}</select></label>
+<button type="button" class="btn btn-mail" id="f-clear">ניקוי סינון</button>
+</form>
+<p class="count" id="f-count" role="status" aria-live="polite">{len(rows)} חוגים</p>
+<div class="sgrid" id="sgrid">{''.join(cards)}</div>
+<p class="empty" id="f-empty" hidden>אין חוג כזה בבית הספר שבחרתם. נסו בחירה אחרת, או שלחו לנו פנייה.</p>
+<p class="note">ימים ושעות עשויים להשתנות. פרטים מלאים נשלחים בהרשמה.</p>
+</div></section>
+""" + contact('כללי', 'לא מצאתם את מה שחיפשתם?', 'ספרו לנו באיזה בית ספר ובאיזה חוג אתם מתעניינים, ונחזור אליכם.', select=True) + '</main>' + footer(''))
+
 os.makedirs(os.path.join(OUT, 'clubs'), exist_ok=True)
+open(os.path.join(OUT, 'schools.html'), 'w').write(schools_page())
 open(os.path.join(OUT, 'index.html'), 'w').write(home())
 open(os.path.join(OUT, 'events.html'), 'w').write(events_page())
 for c in CLUBS:
     open(os.path.join(OUT, 'clubs', c['slug'] + '.html'), 'w').write(club_page(c))
-print('built', 2 + len(CLUBS), 'pages')
+print('built', 3 + len(CLUBS), 'pages')

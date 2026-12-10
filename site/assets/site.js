@@ -86,3 +86,34 @@ const SHONIT = {
     });
   }
 }
+
+/* ===== school clubs: registration links + filters ===== */
+{
+  const waLink = (text) => 'https://wa.me/' + (SHONIT.whatsapp || '') + '?text=' + encodeURIComponent(text);
+  for (const card of document.querySelectorAll('.sc')) {
+    const { school, club, day, time } = card.dataset;
+    const when = 'יום ' + day + (time ? ' ' + time : '');
+    const text = `שלום, אני רוצה לרשום את ילדי/ילדתי לחוג ${club} בבית ספר ${school} (${when}).\nשם הילד/ה:\nכיתה:\nשם ההורה וטלפון:`;
+    card.querySelector('.js-reg-wa').href = waLink(text);
+    card.querySelector('.js-reg-mail').href = 'mailto:' + (SHONIT.email || '') + '?subject=' + encodeURIComponent(`הרשמה לחוג ${club} – בית ספר ${school}`) + '&body=' + encodeURIComponent(text);
+  }
+  const fs = document.getElementById('f-school'), fc = document.getElementById('f-club');
+  if (fs && fc) {
+    const cards = [...document.querySelectorAll('.sc')];
+    const count = document.getElementById('f-count'), empty = document.getElementById('f-empty');
+    const apply = () => {
+      let n = 0;
+      for (const c of cards) {
+        const show = (!fs.value || c.dataset.school === fs.value) && (!fc.value || c.dataset.club === fc.value);
+        c.hidden = !show; if (show) n++;
+      }
+      count.textContent = n === 1 ? 'חוג אחד' : n + ' חוגים';
+      empty.hidden = n > 0;
+      try { sessionStorage.setItem('shonit-filter', JSON.stringify([fs.value, fc.value])); } catch (e) {}
+    };
+    try { const [a, b] = JSON.parse(sessionStorage.getItem('shonit-filter') || '["",""]'); fs.value = a; fc.value = b; } catch (e) {}
+    fs.addEventListener('change', apply); fc.addEventListener('change', apply);
+    document.getElementById('f-clear').addEventListener('click', () => { fs.value = ''; fc.value = ''; apply(); });
+    apply();
+  }
+}
