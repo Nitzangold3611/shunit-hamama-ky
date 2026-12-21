@@ -29,7 +29,7 @@ function lessonDates(g, until) {
 const groupById = (id) => H().st.content.sessions.find((g) => g.id === id);
 const clubOf = (g) => H().st.content.clubs.find((c) => c.id === g?.clubId);
 const childName = (r, club) => { const f = (club?.regFields || [])[0]; return (f && r.answers?.[f.id] && typeof r.answers[f.id] === 'string' ? r.answers[f.id] : '') || r.parentName; };
-const answerText = (f, v) => (f.type === 'checkbox' ? (v ? 'כן' : 'לא') : v || '');
+const answerText = (f, v) => (f.type === 'checkbox' ? (v ? 'כן' : 'לא') : f.type === 'signature' ? (v ? 'נחתם' : 'לא נחתם') : v || '');
 const subOf = (gid, date) => H().st.subs.find((x) => x.groupId === gid && x.date === date);
 /** who actually teaches this lesson: the substitute if one was set, else the group's teachers */
 const teachersOn = (g, date) => { const s0 = subOf(g.id, date); return s0 ? [s0.userId] : (g.teacherIds || []); };
@@ -97,7 +97,7 @@ ${mineToggle()}
 ${list.length ? `<div class="scroll"><table class="tbl stack"><thead><tr><th>#</th>${fields.map((x) => `<th>${esc(H().ml(x.label, 'he'))}</th>`).join('')}<th>הורה</th><th>טלפון</th><th>סטטוס</th>${edit ? '<th>הערה</th><th></th>' : ''}</tr></thead><tbody>
 ${list.map((r, i) => `<tr data-reg="${r.id}">
 <td>${i + 1}</td>
-${fields.map((x) => `<td>${esc(answerText(x, r.answers?.[x.id]))}</td>`).join('')}
+${fields.map((x) => `<td>${x.type === 'signature' && r.answers?.[x.id] ? `<button class="linkbtn" data-act="sig-show" data-f="${esc(x.id)}">הצגת החתימה</button>` : esc(answerText(x, r.answers?.[x.id]))}</td>`).join('')}
 <td>${esc(r.parentName)}${r.lang && r.lang !== 'he' ? ` <span class="tag">${r.lang === 'en' ? 'EN' : 'RU'}</span>` : ''}${r.email ? `<br><a href="mailto:${esc(r.email)}" class="when" dir="ltr">${esc(r.email)}</a>` : ''}</td>
 <td><a href="tel:${esc(r.phone)}" dir="ltr">${esc(r.phone)}</a> <a class="b b-wa b-sm" href="${H().waHref(r.phone, '')}" target="_blank" rel="noopener" aria-label="וואטסאפ להורה">WA</a></td>
 <td>${edit ? `<select class="inl" data-reg-field="status">${Object.entries(REG_STATUS).map(([k, v]) => `<option value="${k}"${k === r.status ? ' selected' : ''}>${v}</option>`).join('')}</select>` : `<span class="tag st-${r.status}">${REG_STATUS[r.status]}</span>`}</td>
@@ -106,7 +106,7 @@ ${edit ? `<td><input class="inl" data-reg-field="note" value="${esc(r.note || ''
 </tbody></table></div>` : '<div class="empty">אין נרשמים להצגה.</div>'}
 ${edit ? `<details class="card" style="margin-top:14px"><summary style="cursor:pointer;font-weight:700">+ הוספת נרשם ידנית</summary>
 <form id="reg-add" style="margin-top:12px"><div class="grid3">
-${fields.map((x) => x.type === 'checkbox' ? `<label class="chk"><input type="checkbox" data-ans="${esc(x.id)}"> ${esc(H().ml(x.label, 'he'))}</label>` : x.type === 'select' ? `<label class="f">${esc(H().ml(x.label, 'he'))}<select data-ans="${esc(x.id)}"><option value="">—</option>${(x.options?.he || []).map((o) => `<option>${esc(o)}</option>`).join('')}</select></label>` : `<label class="f">${esc(H().ml(x.label, 'he'))}<input data-ans="${esc(x.id)}" type="${['number', 'date', 'email', 'tel'].includes(x.type) ? x.type : 'text'}"></label>`).join('')}
+${fields.filter((x) => x.type !== 'signature').map((x) => x.type === 'checkbox' ? `<label class="chk"><input type="checkbox" data-ans="${esc(x.id)}"> ${esc(H().ml(x.label, 'he'))}</label>` : x.type === 'select' ? `<label class="f">${esc(H().ml(x.label, 'he'))}<select data-ans="${esc(x.id)}"><option value="">—</option>${(x.options?.he || []).map((o) => `<option>${esc(o)}</option>`).join('')}</select></label>` : `<label class="f">${esc(H().ml(x.label, 'he'))}<input data-ans="${esc(x.id)}" type="${['number', 'date', 'email', 'tel'].includes(x.type) ? x.type : 'text'}"></label>`).join('')}
 <label class="f">שם ההורה<input name="parentName" required></label>
 <label class="f">טלפון<input name="phone" dir="ltr" required></label>
 <label class="f">מייל<input name="email" type="email" dir="ltr"></label>
@@ -436,6 +436,15 @@ async function click(act, b) {
         st.subs = r.subs; st.ui.subEdit = null;
         h.toast(act === 'sub-del' ? 'ההחלפה בוטלה' : r.mailed ? 'נשמר ונשלח מייל למחליף/ה' : `נשמר${r.mailError && box.querySelector('[data-sub-mail]').checked ? ` (מייל לא נשלח: ${r.mailError})` : ''}`);
         h.render();
+      } catch (e) { h.toast(e.message, true); }
+      return;
+    }
+    case 'sig-show': {
+      try {
+        const r = await h.api(`registrations/${reg.dataset.reg}/signature/${b.dataset.f}`);
+        const img = document.createElement('img');
+        img.src = r.image; img.alt = 'חתימת ההורה'; img.className = 'sig-img';
+        b.replaceWith(img);
       } catch (e) { h.toast(e.message, true); }
       return;
     }

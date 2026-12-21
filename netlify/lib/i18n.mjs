@@ -152,6 +152,11 @@ const S = {
   reg_parent: { he: 'שם ההורה', en: 'Parent’s name', ru: 'Имя родителя' },
   reg_ok: { he: 'ההרשמה התקבלה! נאשר אותה ונחזור אליכם.', en: 'Your sign-up was received! We’ll confirm it and get back to you.', ru: 'Запись получена! Мы подтвердим её и свяжемся с вами.' },
   reg_ok_wait: { he: 'הקבוצה מלאה, ונרשמתם לרשימת ההמתנה. נחזור אליכם.', en: 'The group is full, so you’re on the waiting list. We’ll get back to you.', ru: 'Группа заполнена, вы в листе ожидания. Мы свяжемся с вами.' },
+  sig_clear: { he: 'ניקוי', en: 'Clear', ru: 'Очистить' },
+  sig_hint: { he: 'חתמו בתוך המסגרת עם האצבע או העכבר', en: 'Sign inside the box with your finger or mouse', ru: 'Распишитесь в рамке пальцем или мышью' },
+  sig_area: { he: 'משטח חתימה', en: 'Signature pad', ru: 'Поле для подписи' },
+  sig_missing: { he: 'נא לחתום בתוך המסגרת', en: 'Please sign inside the box', ru: 'Пожалуйста, распишитесь в рамке' },
+  sig_signed: { he: 'נחתם', en: 'Signed', ru: 'Подписано' },
   reg_choose: { he: 'בחרו…', en: 'Choose…', ru: 'Выберите…' },
   required: { he: 'חובה', en: 'required', ru: 'обязательно' },
   place_word: { he: 'מקום', en: 'Location', ru: 'Место' },
@@ -181,7 +186,7 @@ export function t(lang, key, vars) {
 
 /** Strings the browser needs (forms, filters, share). */
 export const CLIENT_KEYS = ['sending', 'sent_ok', 'sent_fail', 'err_required', 'err_consent', 'count_one', 'count_n', 'copied',
-  'reg_ok', 'reg_ok_wait', 'wa_general', 'wa_club', 'wa_bd', 'wa_reg', 'wa_reg_head', 'wa_child', 'wa_grade', 'wa_name', 'wa_phone', 'wa_age', 'wa_date', 'wa_kids', 'wa_theme', 'wa_school', 'reg_title', 'tbu'];
+  'reg_ok', 'reg_ok_wait', 'wa_general', 'wa_club', 'wa_bd', 'wa_reg', 'wa_reg_head', 'wa_child', 'wa_grade', 'wa_name', 'wa_phone', 'wa_age', 'wa_date', 'wa_kids', 'wa_theme', 'wa_school', 'reg_title', 'tbu', 'sig_signed', 'sig_missing'];
 export const clientStrings = (lang) => Object.fromEntries(CLIENT_KEYS.map((k) => [k, t(lang, k)]));
 
 /** A content field: { he, en, ru } → the text in this language, falling back to Hebrew. */

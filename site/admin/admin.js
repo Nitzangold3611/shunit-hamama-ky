@@ -5,7 +5,7 @@ const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 const LANGS = { he: 'עברית', en: 'English', ru: 'Русский' };
 const DAYS = ['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי', 'שישי'];
 const ROLES = { admin: 'מנהל', coordinator: 'רכז', teacher: 'מורה' };
-const FIELD_TYPES = { text: 'טקסט', textarea: 'טקסט ארוך', number: 'מספר', date: 'תאריך', email: 'מייל', tel: 'טלפון', select: 'בחירה מרשימה', checkbox: 'תיבת סימון' };
+const FIELD_TYPES = { text: 'טקסט', textarea: 'טקסט ארוך', number: 'מספר', date: 'תאריך', email: 'מייל', tel: 'טלפון', select: 'בחירה מרשימה', checkbox: 'תיבת סימון', signature: 'חתימה' };
 const ICONS = { robot: 'רובוט', cube: 'קובייה', code: 'קוד', shield: 'מגן', printer: 'מדפסת', chat: 'בועת שיחה', party: 'מסיבה' };
 const TYPES = { contact: 'פנייה', registration: 'הרשמה לחוג', birthday: 'יום הולדת / אירוע' };
 const STATUS = { new: 'חדשה', in_progress: 'בטיפול', confirmed: 'אושר', closed: 'טופלה', cancelled: 'בוטל' };

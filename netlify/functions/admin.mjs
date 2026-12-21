@@ -171,6 +171,18 @@ export default async (req, context) => {
     const reg = await addRegistration({ groupId: g.id, clubId: g.clubId, schoolId: g.schoolId, parentName: s(b.parentName, 80), phone: s(b.phone, 25), email: s(b.email, 120), answers, lang: 'he', manual: true, status: REG_STATUS[b.status] ? b.status : 'approved' });
     return json({ registration: reg });
   }
+  const sm = route.match(/^registrations\/([a-f0-9]{16})\/signature\/([a-zA-Z0-9_-]{1,40})$/);
+  if (sm && method === 'GET') {
+    const reg = await findReg(sm[1]);
+    if (!reg) return json({ error: 'לא נמצא' }, 404);
+    if (!can(user, 'registrations')) {
+      const g = ((await loadContent()).sessions || []).find((x) => x.id === reg.groupId);
+      const mySub = (await listSubs()).some((x) => x.groupId === reg.groupId && x.userId === user.id);
+      if (!g || (!teachesGroup(user, g) && !mySub)) return deny();
+    }
+    const png = await (await dataStore()).get(`sig/${reg.id}/${sm[2]}`);
+    return png ? json({ image: png }) : json({ error: 'אין חתימה' }, 404);
+  }
   const rm = route.match(/^registrations\/([a-f0-9]{16})$/);
   if (rm) {
     if (!can(user, 'registrations')) return deny();

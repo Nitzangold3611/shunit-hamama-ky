@@ -57,7 +57,10 @@ export async function updateRegistration(id, patch, by) {
 export async function deleteRegistration(id) {
   const reg = await findReg(id);
   if (!reg) return false;
-  await (await dataStore()).delete(reg.key);
+  const store = await dataStore();
+  await store.delete(reg.key);
+  const { blobs } = await store.list({ prefix: `sig/${id}/` }).catch(() => ({ blobs: [] }));
+  for (const x of blobs || []) await store.delete(x.key);
   await recount(reg.groupId);
   return true;
 }

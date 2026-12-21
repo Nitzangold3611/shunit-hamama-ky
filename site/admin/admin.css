@@ -168,3 +168,4 @@ button,input,select,textarea{font:inherit;color:inherit}
 .subform select,.subform input:not([type=checkbox]){width:100%}
 .groups-tbl .desc-row td{padding-top:0;border-top:0}
 .groups-tbl .desc-row textarea{width:100%;min-height:52px;resize:vertical}
+.sig-img{display:block;max-width:220px;height:auto;background:#FFFFFF;border:1px solid var(--line);border-radius:8px}

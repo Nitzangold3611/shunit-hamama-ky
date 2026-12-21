@@ -13,9 +13,9 @@ const cleanPhone = (p) => String(p || '').replace(/[^\d+]/g, '').replace(/^\+972
 const LIMIT = 10; // per IP per hour
 const DAYS = ['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי', 'שישי'];
 const M = {
-  he: { bad: 'יש כמה שדות שצריך לתקן', name: 'נא למלא שם הורה', phone: 'נא למלא מספר טלפון תקין', email: 'מייל לא תקין', consent: 'יש לאשר את שמירת הפרטים', req: 'שדה חובה', closed: 'ההרשמה לקבוצה הזו סגורה', many: 'נשלחו יותר מדי הרשמות. נסו שוב מאוחר יותר או כתבו לנו בוואטסאפ.' },
-  en: { bad: 'Some fields need fixing', name: 'Please enter the parent’s name', phone: 'Please enter a valid phone number', email: 'Invalid email', consent: 'Please confirm that we may save your details', req: 'Required', closed: 'Registration for this group is closed', many: 'Too many sign-ups. Please try again later or write to us on WhatsApp.' },
-  ru: { bad: 'Нужно исправить некоторые поля', name: 'Пожалуйста, укажите имя родителя', phone: 'Пожалуйста, укажите правильный номер телефона', email: 'Неверный адрес почты', consent: 'Пожалуйста, подтвердите согласие на сохранение данных', req: 'Обязательное поле', closed: 'Запись в эту группу закрыта', many: 'Слишком много записей. Попробуйте позже или напишите нам в WhatsApp.' },
+  he: { bad: 'יש כמה שדות שצריך לתקן', name: 'נא למלא שם הורה', phone: 'נא למלא מספר טלפון תקין', email: 'מייל לא תקין', consent: 'יש לאשר את שמירת הפרטים', req: 'שדה חובה', sig: 'נא לחתום בתוך המסגרת', closed: 'ההרשמה לקבוצה הזו סגורה', many: 'נשלחו יותר מדי הרשמות. נסו שוב מאוחר יותר או כתבו לנו בוואטסאפ.' },
+  en: { bad: 'Some fields need fixing', name: 'Please enter the parent’s name', phone: 'Please enter a valid phone number', email: 'Invalid email', consent: 'Please confirm that we may save your details', req: 'Required', sig: 'Please sign inside the box', closed: 'Registration for this group is closed', many: 'Too many sign-ups. Please try again later or write to us on WhatsApp.' },
+  ru: { bad: 'Нужно исправить некоторые поля', name: 'Пожалуйста, укажите имя родителя', phone: 'Пожалуйста, укажите правильный номер телефона', email: 'Неверный адрес почты', consent: 'Пожалуйста, подтвердите согласие на сохранение данных', req: 'Обязательное поле', sig: 'Пожалуйста, распишитесь в рамке', closed: 'Запись в эту группу закрыта', many: 'Слишком много записей. Попробуйте позже или напишите нам в WhatsApp.' },
 };
 
 export default async (req, context) => {
@@ -48,8 +48,16 @@ export default async (req, context) => {
   if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) errors.email = T.email;
   if (!b.consent) errors.consent = T.consent;
   const answers = {};
+  const sigs = {};
   for (const f of club.regFields || []) {
     const raw = (b.answers || {})[f.id];
+    if (f.type === 'signature') {
+      const ok = typeof raw === 'string' && raw.length <= 400000 && /^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(raw);
+      if (ok) sigs[f.id] = raw;
+      if (f.required && !ok) errors[f.id] = T.sig;
+      answers[f.id] = ok ? 'signed' : '';
+      continue;
+    }
     const v = f.type === 'checkbox' ? raw === true : s(raw, f.type === 'textarea' ? 1000 : 200);
     if (f.required && (f.type === 'checkbox' ? !v : !v)) errors[f.id] = T.req;
     if (f.type === 'select' && v && !(f.options?.[lang] || f.options?.he || []).includes(v) && !(f.options?.he || []).includes(v)) errors[f.id] = T.req;
@@ -62,12 +70,15 @@ export default async (req, context) => {
   const full = g.max > 0 && counts.approved >= g.max;
   const reg = await addRegistration({ groupId: g.id, clubId: club.id, schoolId: g.schoolId, parentName, phone, email, answers, lang, status: full ? 'waitlist' : 'pending' });
 
+  // signatures are kept apart from the registration so the admin list stays light
+  for (const [fid, png] of Object.entries(sigs)) await store.set(`sig/${reg.id}/${fid}`, png);
+
   // let the center know (same address as inquiries)
   const to = c.settings?.notifyEmail || getEnvVar('NOTIFY_TO');
   if (to) {
     const school = tx(c.schools.find((x) => x.id === g.schoolId)?.name, 'he');
     const lines = [`חוג: ${tx(club.name, 'he')}`, `מקום: ${school}`, `מועד: יום ${DAYS[g.day]} ${timeOf(g)}`, `הורה: ${parentName}`, `טלפון: ${phone}`, email && `מייל: ${email}`,
-      ...(club.regFields || []).map((f) => `${tx(f.label, 'he')}: ${f.type === 'checkbox' ? (answers[f.id] ? 'כן' : 'לא') : answers[f.id] || '—'}`),
+      ...(club.regFields || []).map((f) => `${tx(f.label, 'he')}: ${f.type === 'checkbox' ? (answers[f.id] ? 'כן' : 'לא') : f.type === 'signature' ? (answers[f.id] ? 'נחתם (החתימה בניהול)' : '—') : answers[f.id] || '—'}`),
       full && 'הקבוצה מלאה – נרשם לרשימת המתנה', lang !== 'he' && `שפת האתר: ${lang === 'en' ? 'אנגלית' : 'רוסית'}`].filter(Boolean);
     await sendMail({ to, subject: `הרשמה חדשה – ${tx(club.name, 'he')} · ${school}`, text: lines.join('\n') }).catch(() => null);
   }

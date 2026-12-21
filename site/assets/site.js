@@ -97,6 +97,28 @@
     });
   }
 
+  /* signature pad: draw with finger, pen or mouse; the hidden input holds a PNG once something was drawn */
+  function sigPad(box, onChange) {
+    const cv = box.querySelector('canvas'), input = box.querySelector('[data-sig-input]');
+    const ctx = cv.getContext('2d');
+    const size = () => {
+      const r = cv.getBoundingClientRect(), k = Math.min(2, window.devicePixelRatio || 1);
+      cv.width = Math.round(r.width * k); cv.height = Math.round(r.height * k);
+      ctx.setTransform(k, 0, 0, k, 0, 0);
+      ctx.fillStyle = '#FFFFFF'; ctx.fillRect(0, 0, r.width, r.height);
+      ctx.lineWidth = 2.6; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = '#0B1A2B';
+    };
+    const clear = () => { size(); input.value = ''; box.classList.remove('signed'); onChange && onChange(); };
+    clear();
+    let last = null;
+    const at = (e) => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+    cv.addEventListener('pointerdown', (e) => { e.preventDefault(); cv.setPointerCapture(e.pointerId); last = at(e); ctx.beginPath(); ctx.arc(last[0], last[1], 1.2, 0, 7); ctx.fillStyle = '#0B1A2B'; ctx.fill(); });
+    cv.addEventListener('pointermove', (e) => { if (!last) return; const p = at(e); ctx.beginPath(); ctx.moveTo(last[0], last[1]); ctx.lineTo(p[0], p[1]); ctx.stroke(); last = p; });
+    const end = () => { if (!last) return; last = null; input.value = cv.toDataURL('image/png'); box.classList.add('signed'); onChange && onChange(); };
+    cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end); cv.addEventListener('pointerleave', end);
+    box.querySelector('.sig-clear').addEventListener('click', clear);
+  }
+
   /* registration for a group: the dialog takes the club's own fields from its <template> */
   const dlg = document.getElementById('regdlg');
   if (dlg) {
@@ -106,8 +128,8 @@
     const regText = () => {
       const lines = [S('wa_reg_head', { x: form.dataset.cname || '', s: form.dataset.sname || '', d: form.dataset.when || '' })];
       for (const el of slot.querySelectorAll('[data-ans]')) {
-        const label = el.closest('label').firstChild.textContent.trim();
-        const v = el.type === 'checkbox' ? (el.checked ? '✓' : '') : el.tagName === 'SELECT' ? (el.value ? el.options[el.selectedIndex].text : '') : el.value.trim();
+        const label = (el.closest('label') || el.closest('[data-sig]').querySelector('.lbl')).firstChild.textContent.trim();
+        const v = el.dataset.sigInput !== undefined ? (el.value ? '✓ ' + S('sig_signed') : '') : el.type === 'checkbox' ? (el.checked ? '✓' : '') : el.tagName === 'SELECT' ? (el.value ? el.options[el.selectedIndex].text : '') : el.value.trim();
         if (v) lines.push(`${label}: ${v}`);
       }
       if (val(form, 'parentName')) lines.push(S('wa_name', { x: val(form, 'parentName') }));
@@ -130,6 +152,7 @@
         form.querySelector('button[type=submit]').hidden = false;
         refresh();
         if (dlg.showModal) dlg.showModal(); else dlg.setAttribute('open', '');
+        for (const box of slot.querySelectorAll('[data-sig]')) sigPad(box, refresh);
         (slot.querySelector('input,select,textarea') || form.elements.parentName).focus();
       });
     }
@@ -138,7 +161,7 @@
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
       const missing = [...form.querySelectorAll('[required]')].find((el) => (el.type === 'checkbox' ? !el.checked : !el.value.trim()));
-      if (missing) { setStatus(form, 'err', S('err_required')); missing.focus(); return; }
+      if (missing) { setStatus(form, 'err', S(missing.dataset.sigInput !== undefined ? 'sig_missing' : 'err_required')); (missing.dataset.sigInput !== undefined ? missing.closest('[data-sig]').querySelector('canvas') : missing).focus(); return; }
       if (!form.elements.consent.checked) { setStatus(form, 'err', S('err_consent')); form.elements.consent.focus(); return; }
       const answers = {};
       for (const el of slot.querySelectorAll('[data-ans]')) answers[el.dataset.ans] = el.type === 'checkbox' ? el.checked : el.value.trim();

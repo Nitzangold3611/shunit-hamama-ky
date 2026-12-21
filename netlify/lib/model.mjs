@@ -7,7 +7,7 @@ export const DEFAULT_REG_FIELDS = [
   { id: 'childName', type: 'text', required: true, label: L('שם הילד/ה', 'Child’s name', 'Имя ребёнка') },
   { id: 'grade', type: 'text', required: true, label: L('כיתה', 'Grade', 'Класс') },
 ];
-export const FIELD_TYPES = { text: 'טקסט', textarea: 'טקסט ארוך', number: 'מספר', date: 'תאריך', email: 'מייל', tel: 'טלפון', select: 'בחירה מרשימה', checkbox: 'תיבת סימון' };
+export const FIELD_TYPES = { text: 'טקסט', textarea: 'טקסט ארוך', number: 'מספר', date: 'תאריך', email: 'מייל', tel: 'טלפון', select: 'בחירה מרשימה', checkbox: 'תיבת סימון', signature: 'חתימה' };
 
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 function splitTime(t) {

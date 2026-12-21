@@ -6,7 +6,7 @@ import { SCENE, SEA_STRIP, WA_ICON, MAIL_ICON, ICONS } from './art.mjs';
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const clip = (s, n) => { s = String(s || '').replace(/\s+/g, ' ').trim(); return s.length > n ? s.slice(0, n - 1).trimEnd() + '…' : s; };
 const VIDEO = '/assets/hero-beach';
-const ASSET_V = '9';
+const ASSET_V = '10';
 
 /** Page path in a language: path('/clubs/robotics', 'en') → '/en/clubs/robotics' */
 export const pathFor = (p, lang) => (lang === 'he' ? p : PREFIX[lang] + (p === '/' ? '/' : p));
@@ -210,6 +210,7 @@ function regTemplate(ctx, club) {
     const label = esc(tx(f.label, lang));
     const name = `a_${f.id}`;
     if (f.type === 'checkbox') return `<label class="chk"><input type="checkbox" name="${name}" data-ans="${esc(f.id)}"${req(f)}> ${label}</label>`;
+    if (f.type === 'signature') return `<div class="sigfield" data-sig><span class="lbl">${label}${star(f)}</span><div class="sigpad"><canvas tabindex="0" role="img" aria-label="${esc(t(lang, 'sig_area'))}: ${label}"></canvas><button type="button" class="sig-clear">${esc(t(lang, 'sig_clear'))}</button></div><small>${esc(t(lang, 'sig_hint'))}</small><input type="hidden" name="${name}" data-ans="${esc(f.id)}" data-sig-input${req(f)}></div>`;
     if (f.type === 'textarea') return `<label>${label}${star(f)}<textarea name="${name}" data-ans="${esc(f.id)}"${req(f)} style="min-height:70px"></textarea></label>`;
     if (f.type === 'select') {
       const he = f.options?.he || [];
