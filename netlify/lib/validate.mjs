@@ -64,6 +64,7 @@ export function validateContent(c) {
   }
   const tm = st.term || {};
   if (!/^\d{4}-\d{2}-\d{2}$/.test(tm.start || '') || !/^\d{4}-\d{2}-\d{2}$/.test(tm.end || '') || tm.end < tm.start) e.push('תאריכי שנת הפעילות לא תקינים');
+  if (st.payments && !['off', 'demo'].includes(st.payments.provider)) e.push('תשלומים: חברת סליקה לא מוכרת');
   const b = c.birthdays || {};
   if (!isML(b.text, 3000) || !isML(b.capacity, 200) || !isML(b.price, 200)) e.push('ימי הולדת: טקסט ארוך מדי');
   return e;

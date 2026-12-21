@@ -7,7 +7,8 @@ import { validateContent } from '../lib/validate.mjs';
 import { listInquiries, updateInquiry, deleteInquiry, addInquiry, STATUS, TYPES } from '../lib/inquiries.mjs';
 import { translateTexts, translateEnabled } from '../lib/translate.mjs';
 import { ROLES, OWNER, can, teachesGroup, getUser, loadUsers, login, createUser, updateUser, deleteUser, resetInvite, findInvite, acceptInvite, changePassword, publicUser } from '../lib/users.mjs';
-import { REG_STATUS, listRegistrations, addRegistration, updateRegistration, deleteRegistration, findReg } from '../lib/registrations.mjs';
+import { REG_STATUS, listRegistrations, addRegistration, updateRegistration, deleteRegistration, findReg, publicReg } from '../lib/registrations.mjs';
+import { payLink, isOn } from '../lib/payments.mjs';
 import { getAttendance, setAttendance, listUnavail, addUnavail, deleteUnavail, HOURS_STATUS, getHours, saveHours, listSubs, setSub } from '../lib/staff.mjs';
 import { sendMail } from '../lib/mail.mjs';
 import { tx } from '../lib/i18n.mjs';
@@ -158,7 +159,7 @@ export default async (req, context) => {
     const groups = (c.sessions || []).filter((g) => teachesGroup(user, g) || subs.some((x) => x.groupId === g.id && x.userId === user.id)).map((g) => g.id);
     const want = s(url.searchParams.get('groupId'), 20);
     const ids = want ? groups.filter((g) => g === want) : groups;
-    return json({ registrations: ids.length ? await listRegistrations(ids) : [] });
+    return json({ registrations: ids.length ? (await listRegistrations(ids)).map(publicReg) : [] });
   }
   if (route === 'registrations' && method === 'POST') {
     if (!can(user, 'registrations')) return deny();
@@ -183,10 +184,18 @@ export default async (req, context) => {
     const png = await (await dataStore()).get(`sig/${reg.id}/${sm[2]}`);
     return png ? json({ image: png }) : json({ error: 'אין חתימה' }, 404);
   }
+  const pm = route.match(/^registrations\/([a-f0-9]{16})\/paylink$/);
+  if (pm && method === 'POST') {
+    if (!can(user, 'registrations')) return deny();
+    if (!isOn(await loadContent())) return json({ error: 'שמירת פרטי אשראי כבויה (הגדרות → תשלומים)' }, 400);
+    const reg = await findReg(pm[1]);
+    if (!reg) return json({ error: 'לא נמצא' }, 404);
+    return json({ link: payLink(new URL(req.url).origin, reg.id, reg.lang || 'he') });
+  }
   const rm = route.match(/^registrations\/([a-f0-9]{16})$/);
   if (rm) {
     if (!can(user, 'registrations')) return deny();
-    if (method === 'PATCH') { const r = await updateRegistration(rm[1], await body(req), by); return r ? json({ registration: r }) : json({ error: 'לא נמצא' }, 404); }
+    if (method === 'PATCH') { const r = await updateRegistration(rm[1], await body(req), by); return r ? json({ registration: publicReg(r) }) : json({ error: 'לא נמצא' }, 404); }
     if (method === 'DELETE') return (await deleteRegistration(rm[1])) ? json({ ok: true }) : json({ error: 'לא נמצא' }, 404);
   }
 

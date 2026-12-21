@@ -54,6 +54,17 @@ export async function updateRegistration(id, patch, by) {
   return reg;
 }
 
+/** card-on-file state of a registration: { status: pending|saved|failed, provider, token, last4, exp, at } */
+export async function setCard(id, card) {
+  const reg = await findReg(id);
+  if (!reg) return null;
+  reg.card = { ...(reg.card || {}), error: '', ...card, at: new Date().toISOString() };
+  await (await dataStore()).setJSON(reg.key, reg);
+  return reg;
+}
+/** what the admin may see: never the provider's token */
+export const publicReg = (r) => (r?.card ? { ...r, card: { status: r.card.status, provider: r.card.provider, last4: r.card.last4 || '', exp: r.card.exp || '', at: r.card.at, error: r.card.error || '' } } : r);
+
 export async function deleteRegistration(id) {
   const reg = await findReg(id);
   if (!reg) return false;

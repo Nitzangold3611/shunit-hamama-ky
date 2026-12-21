@@ -156,6 +156,8 @@ const S = {
   sig_hint: { he: 'חתמו בתוך המסגרת עם האצבע או העכבר', en: 'Sign inside the box with your finger or mouse', ru: 'Распишитесь в рамке пальцем или мышью' },
   sig_area: { he: 'משטח חתימה', en: 'Signature pad', ru: 'Поле для подписи' },
   sig_missing: { he: 'נא לחתום בתוך המסגרת', en: 'Please sign inside the box', ru: 'Пожалуйста, распишитесь в рамке' },
+  pay_go: { he: 'ההרשמה נקלטה. עוברים עכשיו לעמוד המאובטח של חברת הסליקה לשמירת פרטי אשראי – לא יבוצע חיוב.', en: 'You’re registered. Taking you now to the clearing company’s secure page to save a card – no charge will be made.', ru: 'Запись принята. Сейчас откроется защищённая страница платёжной компании для сохранения карты – деньги не списываются.' },
+  pay_btn: { he: 'להזנת פרטי האשראי', en: 'Enter card details', ru: 'Ввести данные карты' },
   sig_signed: { he: 'נחתם', en: 'Signed', ru: 'Подписано' },
   reg_choose: { he: 'בחרו…', en: 'Choose…', ru: 'Выберите…' },
   required: { he: 'חובה', en: 'required', ru: 'обязательно' },
@@ -186,7 +188,7 @@ export function t(lang, key, vars) {
 
 /** Strings the browser needs (forms, filters, share). */
 export const CLIENT_KEYS = ['sending', 'sent_ok', 'sent_fail', 'err_required', 'err_consent', 'count_one', 'count_n', 'copied',
-  'reg_ok', 'reg_ok_wait', 'wa_general', 'wa_club', 'wa_bd', 'wa_reg', 'wa_reg_head', 'wa_child', 'wa_grade', 'wa_name', 'wa_phone', 'wa_age', 'wa_date', 'wa_kids', 'wa_theme', 'wa_school', 'reg_title', 'tbu', 'sig_signed', 'sig_missing'];
+  'reg_ok', 'reg_ok_wait', 'wa_general', 'wa_club', 'wa_bd', 'wa_reg', 'wa_reg_head', 'wa_child', 'wa_grade', 'wa_name', 'wa_phone', 'wa_age', 'wa_date', 'wa_kids', 'wa_theme', 'wa_school', 'reg_title', 'tbu', 'sig_signed', 'sig_missing', 'pay_go', 'pay_btn'];
 export const clientStrings = (lang) => Object.fromEntries(CLIENT_KEYS.map((k) => [k, t(lang, k)]));
 
 /** A content field: { he, en, ru } → the text in this language, falling back to Hebrew. */

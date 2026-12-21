@@ -11,7 +11,7 @@ process.env.DATA_ENV ||= 'dev';
 process.env.ADMIN_PASSWORD ||= 'test';
 const PORT = Number(process.env.PORT || 8888);
 
-const FUNCS = ['admin', 'contact', 'register', 'site', 'sitemap', 'robots', 'img'];
+const FUNCS = ['admin', 'contact', 'register', 'pay', 'site', 'sitemap', 'robots', 'img'];
 const routes = [];
 for (const f of FUNCS) {
   const mod = await import(path.join(ROOT, 'netlify/functions', f + '.mjs'));

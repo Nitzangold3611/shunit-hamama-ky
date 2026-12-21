@@ -61,6 +61,12 @@ function sendBox(key, { phone = '', email = '' } = {}) {
 const texts = {}; // key → () => { subject, text }
 
 /* ---------- registrations ---------- */
+const CARD = { saved: ['נשמר', 'st-approved'], pending: ['לא הושלם', 'st-pending'], failed: ['נכשל', 'st-rejected'] };
+function cardCell(r, edit) {
+  const c0 = r.card;
+  const tag = c0 ? `<span class="tag ${CARD[c0.status]?.[1] || ''}">${CARD[c0.status]?.[0] || c0.status}${c0.last4 ? ` · ${esc(c0.last4)}` : ''}${c0.provider === 'demo' ? ' (הדגמה)' : ''}</span>` : '<span class="when">—</span>';
+  return tag + (edit && c0?.status !== 'saved' ? ` <button class="linkbtn" data-act="paylink">קישור להורה</button>` : '');
+}
 function regText(g, withPending) {
   const club = clubOf(g);
   const list = H().st.regs.filter((r) => r.groupId === g.id && (r.status === 'approved' || (withPending && ['pending', 'waitlist'].includes(r.status))));
@@ -86,6 +92,7 @@ function regsView() {
   const teacher = (g.teacherIds || []).map((id) => st.users.find((u) => u.id === id)).find(Boolean);
   texts.regs = () => regText(g, $('#rg-pending')?.checked);
   const edit = canEdit();
+  const cardOn = (st.content.settings.payments?.provider || 'off') !== 'off' || all.some((r) => r.card);
   return `<div class="top"><div><h1>נרשמים</h1><p class="sub">${edit ? 'כל הרשמה מהאתר מגיעה כ"ממתין לאישור". באתר נספרות רק הרשמות שאושרו.' : 'הנרשמים לקבוצות שלך.'}</p></div></div>
 <div class="filters">
 <select data-ui="rg" aria-label="קבוצה">${groupOptions(groups, gid)}</select>
@@ -94,12 +101,13 @@ function regsView() {
 ${mineToggle()}
 </div>
 <div class="sum"><span>אושרו: ${n('approved')}</span><span>ממתינים: ${n('pending')}</span><span>רשימת המתנה: ${n('waitlist')}</span>${g.min ? `<span>מינימום לפתיחה: ${g.min}${n('approved') >= g.min ? ' ✓' : ` (חסרים ${g.min - n('approved')})`}</span>` : ''}${g.max ? `<span>מקסימום: ${g.max}</span>` : ''}<span>מורים: ${esc((g.teacherIds || []).map(H().userName).join(', ') || '—')}</span></div>
-${list.length ? `<div class="scroll"><table class="tbl stack"><thead><tr><th>#</th>${fields.map((x) => `<th>${esc(H().ml(x.label, 'he'))}</th>`).join('')}<th>הורה</th><th>טלפון</th><th>סטטוס</th>${edit ? '<th>הערה</th><th></th>' : ''}</tr></thead><tbody>
+${list.length ? `<div class="scroll"><table class="tbl stack"><thead><tr><th>#</th>${fields.map((x) => `<th>${esc(H().ml(x.label, 'he'))}</th>`).join('')}<th>הורה</th><th>טלפון</th>${cardOn ? '<th>אשראי</th>' : ''}<th>סטטוס</th>${edit ? '<th>הערה</th><th></th>' : ''}</tr></thead><tbody>
 ${list.map((r, i) => `<tr data-reg="${r.id}">
 <td>${i + 1}</td>
 ${fields.map((x) => `<td>${x.type === 'signature' && r.answers?.[x.id] ? `<button class="linkbtn" data-act="sig-show" data-f="${esc(x.id)}">הצגת החתימה</button>` : esc(answerText(x, r.answers?.[x.id]))}</td>`).join('')}
 <td>${esc(r.parentName)}${r.lang && r.lang !== 'he' ? ` <span class="tag">${r.lang === 'en' ? 'EN' : 'RU'}</span>` : ''}${r.email ? `<br><a href="mailto:${esc(r.email)}" class="when" dir="ltr">${esc(r.email)}</a>` : ''}</td>
 <td><a href="tel:${esc(r.phone)}" dir="ltr">${esc(r.phone)}</a> <a class="b b-wa b-sm" href="${H().waHref(r.phone, '')}" target="_blank" rel="noopener" aria-label="וואטסאפ להורה">WA</a></td>
+${cardOn ? `<td>${cardCell(r, edit)}</td>` : ''}
 <td>${edit ? `<select class="inl" data-reg-field="status">${Object.entries(REG_STATUS).map(([k, v]) => `<option value="${k}"${k === r.status ? ' selected' : ''}>${v}</option>`).join('')}</select>` : `<span class="tag st-${r.status}">${REG_STATUS[r.status]}</span>`}</td>
 ${edit ? `<td><input class="inl" data-reg-field="note" value="${esc(r.note || '')}" placeholder="הערה"></td><td><button class="b b-danger b-sm" data-act="reg-del">מחיקה</button></td>` : ''}
 </tr>`).join('')}
@@ -398,7 +406,7 @@ async function click(act, b) {
     }
     case 'regs-csv': {
       const g = groupById(st.ui.rg); const club = clubOf(g); const fields = club?.regFields || [];
-      download(`nirshamim-${g.id}.csv`, [[...fields.map((f) => h.ml(f.label, 'he')), 'הורה', 'טלפון', 'מייל', 'סטטוס', 'הערה', 'נרשם'], ...st.regs.filter((r) => r.groupId === g.id).map((r) => [...fields.map((f) => answerText(f, r.answers?.[f.id])), r.parentName, r.phone, r.email, REG_STATUS[r.status], r.note, new Date(r.createdAt).toLocaleString('he-IL')])]);
+      download(`nirshamim-${g.id}.csv`, [[...fields.map((f) => h.ml(f.label, 'he')), 'הורה', 'טלפון', 'מייל', 'אשראי', 'סטטוס', 'הערה', 'נרשם'], ...st.regs.filter((r) => r.groupId === g.id).map((r) => [...fields.map((f) => answerText(f, r.answers?.[f.id])), r.parentName, r.phone, r.email, r.card ? CARD[r.card.status]?.[0] || r.card.status : '', REG_STATUS[r.status], r.note, new Date(r.createdAt).toLocaleString('he-IL')])]);
       return;
     }
     case 'att-all': case 'att-none':
@@ -436,6 +444,16 @@ async function click(act, b) {
         st.subs = r.subs; st.ui.subEdit = null;
         h.toast(act === 'sub-del' ? 'ההחלפה בוטלה' : r.mailed ? 'נשמר ונשלח מייל למחליף/ה' : `נשמר${r.mailError && box.querySelector('[data-sub-mail]').checked ? ` (מייל לא נשלח: ${r.mailError})` : ''}`);
         h.render();
+      } catch (e) { h.toast(e.message, true); }
+      return;
+    }
+    case 'paylink': {
+      const r0 = st.regs.find((x) => x.id === reg.dataset.reg);
+      try {
+        const { link } = await h.api(`registrations/${r0.id}/paylink`, { method: 'POST' });
+        const msg = `שלום ${r0.parentName}, כדי להשלים את ההרשמה לחוג אפשר לשמור כאן פרטי אשראי בעמוד המאובטח של חברת הסליקה. לא יבוצע חיוב:\n${link}`;
+        window.open(h.waHref(r0.phone, msg), '_blank', 'noopener');
+        try { await navigator.clipboard.writeText(link); h.toast('הקישור הועתק ונפתח וואטסאפ להורה'); } catch { h.toast('נפתח וואטסאפ להורה'); }
       } catch (e) { h.toast(e.message, true); }
       return;
     }

@@ -32,6 +32,10 @@ function verify(token) {
     return null;
   }
 }
+/** signed, expiring links (e.g. a parent's link to the card page) */
+export const signLink = (data, days = 30) => sign({ ...data, exp: Math.floor(Date.now() / 1000) + days * 86400 });
+export const verifyLink = (token) => verify(token);
+
 const same = (given, real) => {
   if (!real || typeof given !== 'string') return false;
   return crypto.timingSafeEqual(crypto.createHash('sha256').update(given).digest(), crypto.createHash('sha256').update(real).digest());

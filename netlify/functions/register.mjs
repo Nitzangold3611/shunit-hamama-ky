@@ -6,6 +6,8 @@ import { sendMail } from '../lib/mail.mjs';
 import { getEnvVar } from '../lib/auth.mjs';
 import { tx } from '../lib/i18n.mjs';
 import { timeOf } from '../lib/model.mjs';
+import { wantsCard, payLink } from '../lib/payments.mjs';
+import { setCard } from '../lib/registrations.mjs';
 
 const json = (data, status = 200) => Response.json(data, { status, headers: { 'Cache-Control': 'no-store' } });
 const s = (v, max) => String(v ?? '').trim().slice(0, max);
@@ -73,15 +75,19 @@ export default async (req, context) => {
   // signatures are kept apart from the registration so the admin list stays light
   for (const [fid, png] of Object.entries(sigs)) await store.set(`sig/${reg.id}/${fid}`, png);
 
+  // card on file (no charge): the parent goes straight to the clearing company's page
+  const pay = wantsCard(c, club) ? payLink(new URL(req.url).origin, reg.id, lang) : null;
+  if (pay) await setCard(reg.id, { status: 'pending', provider: c.settings.payments.provider });
+
   // let the center know (same address as inquiries)
   const to = c.settings?.notifyEmail || getEnvVar('NOTIFY_TO');
   if (to) {
     const school = tx(c.schools.find((x) => x.id === g.schoolId)?.name, 'he');
     const lines = [`חוג: ${tx(club.name, 'he')}`, `מקום: ${school}`, `מועד: יום ${DAYS[g.day]} ${timeOf(g)}`, `הורה: ${parentName}`, `טלפון: ${phone}`, email && `מייל: ${email}`,
       ...(club.regFields || []).map((f) => `${tx(f.label, 'he')}: ${f.type === 'checkbox' ? (answers[f.id] ? 'כן' : 'לא') : f.type === 'signature' ? (answers[f.id] ? 'נחתם (החתימה בניהול)' : '—') : answers[f.id] || '—'}`),
-      full && 'הקבוצה מלאה – נרשם לרשימת המתנה', lang !== 'he' && `שפת האתר: ${lang === 'en' ? 'אנגלית' : 'רוסית'}`].filter(Boolean);
+      full && 'הקבוצה מלאה – נרשם לרשימת המתנה', pay && 'ההורה הועבר/ה להזנת פרטי אשראי (בלי חיוב). המצב מופיע בניהול → נרשמים', lang !== 'he' && `שפת האתר: ${lang === 'en' ? 'אנגלית' : 'רוסית'}`].filter(Boolean);
     await sendMail({ to, subject: `הרשמה חדשה – ${tx(club.name, 'he')} · ${school}`, text: lines.join('\n') }).catch(() => null);
   }
-  return json({ ok: true, status: reg.status });
+  return json({ ok: true, status: reg.status, ...(pay ? { pay } : {}) });
 };
 export const config = { path: '/api/register' };

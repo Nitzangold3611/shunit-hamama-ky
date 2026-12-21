@@ -175,7 +175,14 @@
         ok = res.ok && out.ok;
       } catch { ok = false; }
       btn.disabled = false;
-      if (ok) { setStatus(form, 'ok', S(out.status === 'waitlist' ? 'reg_ok_wait' : 'reg_ok')); btn.hidden = true; }
+      if (ok && out.pay) {
+        setStatus(form, 'ok', S('pay_go'));
+        btn.hidden = true;
+        const a = document.createElement('a');
+        a.className = 'btn btn-alt'; a.href = out.pay; a.textContent = S('pay_btn');
+        form.querySelector('.status').after(a);
+        setTimeout(() => { location.href = out.pay; }, 1800);
+      } else if (ok) { setStatus(form, 'ok', S(out.status === 'waitlist' ? 'reg_ok_wait' : 'reg_ok')); btn.hidden = true; }
       else setStatus(form, 'err', out.errors ? Object.values(out.errors).join(' · ') : out.error || S('sent_fail'));
     });
   }

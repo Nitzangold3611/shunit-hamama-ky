@@ -187,6 +187,10 @@ ${field('settings.siteUrl', 'כתובת האתר', { hint: 'הדומיין הס�
 ${field('settings.term.start', 'תחילת החוגים', { type: 'date', hint: 'מכאן מתחילים תאריכי השיעורים בנוכחות ובשעות' })}
 ${field('settings.term.end', 'סוף החוגים', { type: 'date' })}
 </div>
+<div class="card"><h2 style="font-size:20px">פרטי אשראי בהרשמה (בלי חיוב)</h2>
+<p class="sub" style="margin:6px 0 12px">בחוגים שמסומן בהם "בקשת פרטי אשראי", ההורה עובר מיד אחרי ההרשמה לעמוד המאובטח של חברת הסליקה, שם הכרטיס נבדק ונשמר כטוקן לחיוב עתידי, בלי חיוב. האתר לא רואה ולא שומר מספרי כרטיס.</p>
+<label class="f" style="max-width:420px">חברת סליקה<select data-path="settings.payments.provider">${[['off', 'כבוי'], ['demo', 'מצב הדגמה (בלי חברת סליקה – לבדיקה בלבד)']].map(([v, l]) => `<option value="${v}"${(st.content.settings.payments?.provider || 'off') === v ? ' selected' : ''}>${l}</option>`).join('')}</select></label>
+<p class="ml-note" style="margin-top:8px">קארדקום, טרנזילה או Grow יתווספו לכאן אחרי שהמתנ״ס יפתח חשבון. במצב הדגמה ההורה רואה עמוד הסבר עם כפתורי הדמיה, בלי שדות כרטיס.</p></div>
 ${placesCard()}
 <p class="sub">סביבה: ${st.me.env === 'production' ? 'אתר אמיתי' : 'אתר בדיקה (dev) – הנתונים נפרדים מהאתר האמיתי'}</p>`;
   },
@@ -226,6 +230,7 @@ function clubEditor(i) {
 </div>
 <div class="row" style="margin-top:12px;gap:20px">
 <label class="chk"><input type="checkbox" data-path="${P}.active" data-bool ${x.active !== false ? 'checked' : ''}> מוצג באתר</label>
+<label class="chk"><input type="checkbox" data-path="${P}.requireCard" data-bool ${x.requireCard ? 'checked' : ''}> אחרי ההרשמה: בקשת פרטי אשראי (בלי חיוב)${(st.content.settings.payments?.provider || 'off') === 'off' ? ' – פעיל רק אחרי בחירת חברת סליקה בהגדרות' : ''}</label>
 <label class="chk"><input type="checkbox" data-path="${P}.home" data-bool ${x.home !== false ? 'checked' : ''}> מופיע בעמוד הראשי</label>
 </div>
 </div>
