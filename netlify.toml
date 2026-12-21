@@ -55,3 +55,9 @@
   from = "/clubs/:slug.html"
   to = "/clubs/:slug"
   status = 301
+
+# temporary marketing presentation – remove the folder site/presentation and this block when no longer needed
+[[headers]]
+  for = "/presentation/*"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow"
