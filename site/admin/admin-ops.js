@@ -341,7 +341,7 @@ function teacherDash() {
   for (let d = 0; d < 6; d++) { const date = addDays(ws, d); for (const g of myGroups()) if (g.active !== false && g.day === d && lessonDates(g).includes(date)) week.push({ date, g }); }
   const pend = st.regs.filter((r) => r.status === 'approved').length;
   return `<div class="top"><div><h1>שלום ${esc(st.user.name)}</h1><p class="sub">הקבוצות שלך: ${myGroups().length} · נרשמים שאושרו: ${pend}</p></div></div>
-<div class="card"><h2 style="font-size:20px;margin-bottom:10px">השיעורים שלי השבוע</h2>${week.length ? week.map(({ date, g }) => `<div class="row" style="padding:6px 0;border-bottom:1px solid var(--line)"><b>${fmt(date)}</b> · ${esc(H().groupLabel(g))}${isUnav(st.user.id, date) ? ' <span class="tag st-rejected">סימנת שאינך זמין/ה</span>' : ''}${date <= today ? ` <button class="b b-ghost b-sm" data-act="go-att" data-g="${esc(g.id)}" data-d="${date}">נוכחות</button>` : ''}</div>`).join('') : '<p class="sub">אין שיעורים השבוע.</p>'}</div>
+<div class="card"><h2 style="font-size:20px;margin-bottom:10px">השיעורים שלי השבוע</h2>${week.length ? week.map(({ date, g }) => `<div class="row" style="padding:6px 0;border-bottom:1px solid var(--line)"><b>${fmt(date)}</b> <span>${esc(H().groupLabel(g))}</span>${isUnav(st.user.id, date) ? ' <span class="tag st-rejected">סימנת שאינך זמין/ה</span>' : ''}${date <= today ? ` <button class="b b-ghost b-sm" data-act="go-att" data-g="${esc(g.id)}" data-d="${date}">נוכחות</button>` : ''}</div>`).join('') : '<p class="sub">אין שיעורים השבוע.</p>'}</div>
 <div class="row"><button class="b b-ghost" data-act="go" data-view="unavail">סימון יום שאינני זמין/ה</button><button class="b b-ghost" data-act="go" data-view="hours">דיווח שעות</button></div>`;
 }
 function unavailSoon() {

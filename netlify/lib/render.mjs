@@ -6,7 +6,7 @@ import { SCENE, SEA_STRIP, WA_ICON, MAIL_ICON, ICONS } from './art.mjs';
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const clip = (s, n) => { s = String(s || '').replace(/\s+/g, ' ').trim(); return s.length > n ? s.slice(0, n - 1).trimEnd() + '…' : s; };
 const VIDEO = '/assets/hero-beach';
-const ASSET_V = '6';
+const ASSET_V = '7';
 
 /** Page path in a language: path('/clubs/robotics', 'en') → '/en/clubs/robotics' */
 export const pathFor = (p, lang) => (lang === 'he' ? p : PREFIX[lang] + (p === '/' ? '/' : p));
