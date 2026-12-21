@@ -157,3 +157,12 @@ button,input,select,textarea{font:inherit;color:inherit}
 .pw-eye:hover,.pw-eye[aria-pressed=true]{color:#0F766E;background:#F0FDFA}
 .pw-eye:focus-visible{outline:2px solid #0D9488;outline-offset:1px}
 .ev .ev-time{font-weight:700;color:#0F172A;text-align:right}
+.ev.has-sub{border-inline-start-color:#0D9488}
+.ev s{color:#64748B}
+.sub-tag{color:#0F766E;font-weight:700}
+.tag.sub-tag{background:#CCFBF1}
+.ev-btn{align-self:flex-start;margin-top:4px;font-size:14px}
+.ev-btn.urgent{color:#B91C1C;font-weight:700}
+.subform{display:grid;gap:8px;margin-top:8px;padding-top:8px;border-top:1px dashed var(--line)}
+.subform .f{font-size:14px}
+.subform select,.subform input:not([type=checkbox]){width:100%}

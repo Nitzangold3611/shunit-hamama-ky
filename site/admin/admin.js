@@ -11,7 +11,7 @@ const TYPES = { contact: 'פנייה', registration: 'הרשמה לחוג', birt
 const STATUS = { new: 'חדשה', in_progress: 'בטיפול', confirmed: 'אושר', closed: 'טופלה', cancelled: 'בוטל' };
 const SITE_LANG = { he: 'עברית', en: 'אנגלית', ru: 'רוסית' };
 
-const st = { content: null, saved: '', version: 0, lang: 'he', view: 'dash', club: null, inq: [], me: {}, user: {}, users: [], regs: [], unavail: [], inboxFilter: { type: '', status: '', q: '' }, errors: [], ui: {} };
+const st = { content: null, saved: '', version: 0, lang: 'he', view: 'dash', club: null, inq: [], me: {}, user: {}, users: [], regs: [], unavail: [], subs: [], inboxFilter: { type: '', status: '', q: '' }, errors: [], ui: {} };
 const role = () => st.user.role;
 const canEdit = () => ['admin', 'coordinator'].includes(role());
 const myGroups = () => (st.content?.sessions || []).filter((g) => role() !== 'teacher' || (g.teacherIds || []).includes(st.user.id));
@@ -492,9 +492,9 @@ async function start() {
     st.me = await api('me');
     st.user = st.me.user;
     const staff = ['admin', 'coordinator'].includes(st.user.role);
-    const [content, inq, users, regs, un] = await Promise.all([api('content'), staff ? api('inquiries') : { inquiries: [] }, api('users'), api('registrations'), api('unavail')]);
+    const [content, inq, users, regs, un, sb] = await Promise.all([api('content'), staff ? api('inquiries') : { inquiries: [] }, api('users'), api('registrations'), api('unavail'), api('subs').catch(() => ({ subs: [] }))]);
     st.content = content; st.version = content.version || 0; st.saved = JSON.stringify(content); st.inq = inq.inquiries || [];
-    st.users = users.users || []; st.regs = regs.registrations || []; st.unavail = un.unavail || [];
+    st.users = users.users || []; st.regs = regs.registrations || []; st.unavail = un.unavail || []; st.subs = sb.subs || [];
     $('#env').textContent = st.me.env === 'production' ? '' : 'אתר בדיקה (dev)';
     $('#login').hidden = true; $('#app').hidden = false;
     render();

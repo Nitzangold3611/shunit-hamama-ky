@@ -35,6 +35,20 @@ export async function deleteUnavail(id, user) {
 }
 export const isUnavailable = (list, userId, date) => list.some((x) => x.userId === userId && x.from <= date && date <= x.to);
 
+/* substitutes for one lesson: subs = [{ id, groupId, date, userId, note, by, at }], one per group and date */
+export const listSubs = () => getDoc('subs', []);
+export async function setSub(groupId, date, userId, note, by) {
+  if (!DATE.test(date)) return { error: 'תאריך לא תקין' };
+  const list = (await listSubs()).filter((x) => !(x.groupId === groupId && x.date === date));
+  const item = userId ? { id: rid(), groupId, date, userId, note: s(note, 300), by, at: new Date().toISOString() } : null;
+  if (item) list.push(item);
+  // keep a year back at most
+  const cut = new Date(Date.now() - 365 * 864e5).toISOString().slice(0, 10);
+  await setDoc('subs', list.filter((x) => x.date >= cut).sort((a, b2) => a.date.localeCompare(b2.date)));
+  return { item };
+}
+export const subFor = (subs, groupId, date) => subs.find((x) => x.groupId === groupId && x.date === date);
+
 /* hours: hours/<userId>/<YYYY-MM> = { status: draft|submitted|approved, rows: [{ id, date, groupId, hours, note }] } */
 export const HOURS_STATUS = { draft: 'טיוטה', submitted: 'הוגש', approved: 'אושר' };
 export const getHours = (userId, month) => getDoc(`hours/${userId}/${month}`, { status: 'draft', rows: [] });

@@ -8,7 +8,7 @@ import { listInquiries, updateInquiry, deleteInquiry, addInquiry, STATUS, TYPES 
 import { translateTexts, translateEnabled } from '../lib/translate.mjs';
 import { ROLES, OWNER, can, teachesGroup, getUser, loadUsers, login, createUser, updateUser, deleteUser, resetInvite, findInvite, acceptInvite, changePassword, publicUser } from '../lib/users.mjs';
 import { REG_STATUS, listRegistrations, addRegistration, updateRegistration, deleteRegistration, findReg } from '../lib/registrations.mjs';
-import { getAttendance, setAttendance, listUnavail, addUnavail, deleteUnavail, HOURS_STATUS, getHours, saveHours } from '../lib/staff.mjs';
+import { getAttendance, setAttendance, listUnavail, addUnavail, deleteUnavail, HOURS_STATUS, getHours, saveHours, listSubs, setSub } from '../lib/staff.mjs';
 import { sendMail } from '../lib/mail.mjs';
 import { tx } from '../lib/i18n.mjs';
 import { timeOf } from '../lib/model.mjs';
@@ -154,7 +154,8 @@ export default async (req, context) => {
   /* ---------- registrations ---------- */
   if (route === 'registrations' && method === 'GET') {
     const c = await loadContent();
-    const groups = (c.sessions || []).filter((g) => teachesGroup(user, g)).map((g) => g.id);
+    const subs = user.role === 'teacher' ? await listSubs() : [];
+    const groups = (c.sessions || []).filter((g) => teachesGroup(user, g) || subs.some((x) => x.groupId === g.id && x.userId === user.id)).map((g) => g.id);
     const want = s(url.searchParams.get('groupId'), 20);
     const ids = want ? groups.filter((g) => g === want) : groups;
     return json({ registrations: ids.length ? await listRegistrations(ids) : [] });
@@ -183,7 +184,8 @@ export default async (req, context) => {
     const c = await loadContent();
     const g = (c.sessions || []).find((x) => x.id === am[1]);
     if (!g) return json({ error: 'לא נמצא' }, 404);
-    if (!teachesGroup(user, g)) return deny();
+    const mySub = user.role === 'teacher' && (await listSubs()).some((x) => x.groupId === g.id && x.userId === user.id);
+    if (!teachesGroup(user, g) && !mySub) return deny();
     if (method === 'GET') return json(await getAttendance(g.id));
     if (method === 'PUT') {
       const b = await body(req);
@@ -225,6 +227,30 @@ export default async (req, context) => {
   }
   const xm = route.match(/^unavail\/([a-f0-9]{12})$/);
   if (xm && method === 'DELETE') return (await deleteUnavail(xm[1], user)) ? json({ ok: true }) : json({ error: 'לא נמצא' }, 404);
+
+  /* ---------- substitute teacher for one lesson ---------- */
+  if (route === 'subs' && method === 'GET') return json({ subs: await listSubs() });
+  if (route === 'subs' && method === 'PUT') {
+    if (!can(user, 'subs')) return deny();
+    const b = await body(req);
+    const c = await loadContent();
+    const g = (c.sessions || []).find((x) => x.id === s(b.groupId, 20));
+    if (!g) return json({ error: 'לא נמצאה קבוצה' }, 404);
+    const date = s(b.date, 10);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || new Date(date + 'T12:00:00Z').getUTCDay() !== g.day) return json({ error: 'התאריך לא ביום של הקבוצה' }, 400);
+    const subId = s(b.userId, 20);
+    const sub = subId ? await getUser(subId) : null;
+    if (subId && (!sub || sub.active === false)) return json({ error: 'המורה המחליף/ה לא נמצא/ה' }, 404);
+    const r = await setSub(g.id, date, subId, b.note, by);
+    if (r.error) return json({ error: r.error }, 400);
+    let mailed = false, mailError = null;
+    if (sub?.email && b.notify !== false) {
+      const fmt = (d) => d.split('-').reverse().join('.');
+      const m = await sendMail({ to: sub.email, subject: `החלפה ב-${fmt(date)} – ${groupLabel(c, g)}`, text: `שלום ${sub.name},\nנקבעת כמורה מחליף/ה בשיעור:\n${fmt(date)} – ${groupLabel(c, g)}${r.item.note ? `\nהערה: ${r.item.note}` : ''}\n\nאת רשימת הילדים והנוכחות אפשר לראות בניהול: ${new URL(req.url).origin}/admin/` });
+      mailed = !!m.ok; mailError = m.error || null;
+    }
+    return json({ item: r.item, subs: await listSubs(), mailed, mailError });
+  }
 
   /* ---------- monthly hours ---------- */
   if (route === 'hours' && (method === 'GET' || method === 'PUT')) {

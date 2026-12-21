@@ -30,9 +30,15 @@ const groupById = (id) => H().st.content.sessions.find((g) => g.id === id);
 const clubOf = (g) => H().st.content.clubs.find((c) => c.id === g?.clubId);
 const childName = (r, club) => { const f = (club?.regFields || [])[0]; return (f && r.answers?.[f.id] && typeof r.answers[f.id] === 'string' ? r.answers[f.id] : '') || r.parentName; };
 const answerText = (f, v) => (f.type === 'checkbox' ? (v ? 'כן' : 'לא') : v || '');
+const subOf = (gid, date) => H().st.subs.find((x) => x.groupId === gid && x.date === date);
+/** who actually teaches this lesson: the substitute if one was set, else the group's teachers */
+const teachersOn = (g, date) => { const s0 = subOf(g.id, date); return s0 ? [s0.userId] : (g.teacherIds || []); };
+const mySubGroups = () => { const { st } = H(); const ids = new Set(st.subs.filter((x) => x.userId === st.user.id).map((x) => x.groupId)); return st.content.sessions.filter((g) => ids.has(g.id)); };
+/** does this user already teach another lesson that overlaps this one on that date? */
+const busyAt = (uid, g, date) => H().st.content.sessions.some((o) => o.id !== g.id && o.active !== false && o.day === g.day && teachersOn(o, date).includes(uid) && o.start && g.start && o.start < (g.end || g.start) && g.start < (o.end || o.start));
 const ownGroups = () => H().st.content.sessions.filter((g) => (g.teacherIds || []).includes(H().st.user.id));
 /** groups for regs/attendance: a manager who also teaches can narrow the list to their own groups */
-const workGroups = () => { const { st, myGroups } = H(); const own = ownGroups(); if (st.user.role === 'teacher' || !own.length) return myGroups(); if (st.ui.mine === undefined) st.ui.mine = true; return st.ui.mine ? own : myGroups(); };
+const workGroups = () => { const { st, myGroups } = H(); const own = ownGroups(); if (st.user.role === 'teacher') return [...myGroups(), ...mySubGroups().filter((g) => !myGroups().includes(g))]; if (!own.length) return myGroups(); if (st.ui.mine === undefined) st.ui.mine = true; return st.ui.mine ? own : myGroups(); };
 const mineToggle = () => (H().st.user.role !== 'teacher' && ownGroups().length ? `<label class="chk"><input type="checkbox" data-act="mine" ${H().st.ui.mine ? 'checked' : ''}> רק הקבוצות שלי</label>` : '');
 const isUnav = (uid, date) => H().st.unavail.some((x) => x.userId === uid && x.from <= date && date <= x.to);
 function groupOptions(list, sel) {
@@ -161,12 +167,13 @@ function calView() {
   const ws = st.ui.cw || (st.ui.cw = weekStart(today));
   const f = st.ui.cf ||= { teacher: st.user.role === 'teacher' || ownGroups().length ? st.user.id : '', club: '', day: '', place: '' };
   const groups = c.sessions.filter((g) => g.active !== false
-    && (!f.teacher || (f.teacher === '-' ? !(g.teacherIds || []).length : (g.teacherIds || []).includes(f.teacher)))
+    && (!f.teacher || (f.teacher === '-' ? !(g.teacherIds || []).length : (g.teacherIds || []).includes(f.teacher) || st.subs.some((x) => x.groupId === g.id && x.userId === f.teacher)))
     && (!f.club || g.clubId === f.club) && (f.day === '' || g.day === Number(f.day)) && (!f.place || g.schoolId === f.place));
   const days = [0, 1, 2, 3, 4, 5].filter((d) => d < 5 || groups.some((g) => g.day === 5));
-  const teachers = st.users.filter((u) => c.sessions.some((g) => (g.teacherIds || []).includes(u.id)));
+  const teachers = st.users.filter((u) => u.active !== false && u.role !== 'admin' || c.sessions.some((g) => (g.teacherIds || []).includes(u.id)));
+  const edit = H().canEdit();
   const opt = (v, l, sel) => `<option value="${esc(v)}"${String(v) === String(sel) ? ' selected' : ''}>${esc(l)}</option>`;
-  return `<div class="top"><div><h1>יומן חוגים</h1><p class="sub">כל הקבוצות לפי ימים ושעות, עם המורים. שיעור שהמורה שלו סימן שאינו זמין מסומן באדום.</p></div>
+  return `<div class="top"><div><h1>יומן חוגים</h1><p class="sub">כל הקבוצות לפי ימים ושעות, עם המורים. שיעור שהמורה שלו סימן שאינו זמין מסומן באדום${H().canEdit() ? ', ובלחיצה על "החלפת מורה" קובעים מחליף לאותו שיעור בלבד' : ''}.</p></div>
 <div class="row"><button class="b b-ghost b-sm" data-act="cal-prev" aria-label="שבוע קודם">→</button><b>${fmt(ws)} – ${fmt(addDays(ws, 5))}</b><button class="b b-ghost b-sm" data-act="cal-next" aria-label="שבוע הבא">←</button><button class="b b-ghost b-sm" data-act="cal-today">השבוע</button></div></div>
 <div class="filters">
 <select data-cal="teacher" aria-label="מורה">${opt('', 'כל המורים', f.teacher)}${teachers.map((u) => opt(u.id, u.name, f.teacher)).join('')}${opt('-', 'בלי מורה', f.teacher)}</select>
@@ -176,12 +183,23 @@ function calView() {
 </div>
 <div class="cal">${days.filter((d) => f.day === '' || d === Number(f.day)).map((d) => {
     const date = addDays(ws, d);
-    const list = groups.filter((g) => g.day === d).sort((a, b) => (a.start || '99').localeCompare(b.start || '99'));
+    const list = groups.filter((g) => g.day === d).filter((g) => !f.teacher || f.teacher === '-' || teachersOn(g, date).includes(f.teacher) || (g.teacherIds || []).includes(f.teacher)).sort((a, b) => (a.start || '99').localeCompare(b.start || '99'));
     return `<div class="cal-day${date === today ? ' today' : ''}"><h3>יום ${H().DAYS[d]}<small>${fmt(date)}</small></h3>${list.map((g) => {
       const club = clubOf(g);
+      const sub = subOf(g.id, date);
       const off = (g.teacherIds || []).filter((u) => isUnav(u, date));
       const inTerm = lessonDates(g).includes(date);
-      return `<div class="ev${inTerm ? '' : ' off'}" style="--c:${esc(club?.color || '#22D3EE')}"><b>${esc(H().ml(club?.name, 'he'))}</b><span class="ev-time" dir="ltr">${esc([g.start, g.end].filter(Boolean).join('–') || 'שעה לא נקבעה')}</span><span>${esc(H().ml(c.schools.find((s) => s.id === g.schoolId)?.name, 'he'))}</span><span>${(g.teacherIds || []).length ? esc(g.teacherIds.map(userName).join(', ')) : '<span class="warn">אין מורה</span>'}</span>${off.length ? `<span class="warn">לא זמין/ה: ${esc(off.map(userName).join(', '))}</span>` : ''}${inTerm ? '' : '<span class="when">מחוץ לשנת הפעילות</span>'}</div>`;
+      const key = `${g.id}|${date}`;
+      const who = sub
+        ? `<span><s>${esc((g.teacherIds || []).map(userName).join(', '))}</s></span><span class="sub-tag">מחליף/ה: ${esc(userName(sub.userId))}</span>${sub.note ? `<span class="when">${esc(sub.note)}</span>` : ''}`
+        : `<span>${(g.teacherIds || []).length ? esc(g.teacherIds.map(userName).join(', ')) : '<span class="warn">אין מורה</span>'}</span>${off.length ? `<span class="warn">לא זמין/ה: ${esc(off.map(userName).join(', '))}</span>` : ''}`;
+      const form = st.ui.subEdit === key ? `<div class="subform">
+<label class="f">מורה מחליף/ה לשיעור הזה<select data-sub-user>${'<option value="">בחרו…</option>' + st.users.filter((u) => u.active !== false && !(g.teacherIds || []).includes(u.id)).sort((a, b) => isUnav(a.id, date) - isUnav(b.id, date) || a.name.localeCompare(b.name, 'he')).map((u) => `<option value="${esc(u.id)}"${sub?.userId === u.id ? ' selected' : ''}${isUnav(u.id, date) ? ' disabled' : ''}>${esc(u.name)} · ${H().ROLES[u.role]}${isUnav(u.id, date) ? ' (לא זמין/ה)' : busyAt(u.id, g, date) ? ' (יש לו/ה שיעור באותה שעה)' : ''}</option>`).join('')}</select></label>
+<label class="f">הערה<input data-sub-note value="${esc(sub?.note || '')}" placeholder="לא חובה"></label>
+<label class="chk"><input type="checkbox" data-sub-mail checked> לשלוח מייל למחליף/ה</label>
+<div class="row"><button class="b b-pri b-sm" data-act="sub-save" data-g="${esc(g.id)}" data-d="${date}">שמירה</button>${sub ? `<button class="b b-danger b-sm" data-act="sub-del" data-g="${esc(g.id)}" data-d="${date}">ביטול ההחלפה</button>` : ''}<button class="b b-ghost b-sm" data-act="sub-cancel">סגירה</button></div></div>` : '';
+      const btn = edit && inTerm && st.ui.subEdit !== key ? `<button class="linkbtn ev-btn${off.length && !sub ? ' urgent' : ''}" data-act="sub-open" data-k="${esc(key)}">${sub ? 'שינוי המחליף/ה' : 'החלפת מורה'}</button>` : '';
+      return `<div class="ev${inTerm ? '' : ' off'}${sub ? ' has-sub' : ''}" style="--c:${esc(club?.color || '#22D3EE')}"><b>${esc(H().ml(club?.name, 'he'))}</b><span class="ev-time" dir="ltr">${esc([g.start, g.end].filter(Boolean).join('–') || 'שעה לא נקבעה')}</span><span>${esc(H().ml(c.schools.find((s) => s.id === g.schoolId)?.name, 'he'))}</span>${who}${inTerm ? '' : '<span class="when">מחוץ לשנת הפעילות</span>'}${btn}${form}</div>`;
     }).join('') || '<span class="when">אין חוגים</span>'}</div>`;
   }).join('')}</div>`;
 }
@@ -214,7 +232,7 @@ function myHours() {
   const month = st.ui.hm || (st.ui.hm = H().todayIL().slice(0, 7));
   if (!hoursDoc || hoursDoc._key !== `${st.user.id}/${month}`) { loadHours(month); return '<p class="sub">טוען…</p>'; }
   const locked = hoursDoc.status === 'approved';
-  const groups = ownGroups();
+  const groups = [...ownGroups(), ...mySubGroups().filter((g) => !ownGroups().includes(g))];
   const total = hoursDoc.rows.reduce((a, r) => a + (Number(r.hours) || 0), 0);
   return `<div class="filters"><label class="f" style="flex-direction:row">חודש <input type="month" data-ui="hm" value="${month}"></label><span class="tag st-${hoursDoc.status}">${HOURS_STATUS[hoursDoc.status]}</span>${hoursDoc.submittedAt ? `<span class="when">הוגש ${new Date(hoursDoc.submittedAt).toLocaleDateString('he-IL')}</span>` : ''}</div>
 <div class="card">
@@ -338,17 +356,20 @@ function teacherDash() {
   const today = H().todayIL();
   const ws = weekStart(today);
   const week = [];
-  for (let d = 0; d < 6; d++) { const date = addDays(ws, d); for (const g of myGroups()) if (g.active !== false && g.day === d && lessonDates(g).includes(date)) week.push({ date, g }); }
+  for (let d = 0; d < 6; d++) { const date = addDays(ws, d); for (const g of [...myGroups(), ...mySubGroups()]) if (g.active !== false && g.day === d && lessonDates(g).includes(date) && !week.some((w) => w.g === g && w.date === date)) { const s0 = subOf(g.id, date); if (s0 && s0.userId !== st.user.id && !(g.teacherIds || []).includes(st.user.id)) continue; if (!s0 && !(g.teacherIds || []).includes(st.user.id)) continue; week.push({ date, g, sub: s0 }); } }
+  week.sort((a, b) => a.date.localeCompare(b.date) || (a.g.start || '').localeCompare(b.g.start || ''));
   const pend = st.regs.filter((r) => r.status === 'approved').length;
   return `<div class="top"><div><h1>שלום ${esc(st.user.name)}</h1><p class="sub">הקבוצות שלך: ${myGroups().length} · נרשמים שאושרו: ${pend}</p></div></div>
-<div class="card"><h2 style="font-size:20px;margin-bottom:10px">השיעורים שלי השבוע</h2>${week.length ? week.map(({ date, g }) => `<div class="row" style="padding:6px 0;border-bottom:1px solid var(--line)"><b>${fmt(date)}</b> <span>${esc(H().groupLabel(g))}</span>${isUnav(st.user.id, date) ? ' <span class="tag st-rejected">סימנת שאינך זמין/ה</span>' : ''}${date <= today ? ` <button class="b b-ghost b-sm" data-act="go-att" data-g="${esc(g.id)}" data-d="${date}">נוכחות</button>` : ''}</div>`).join('') : '<p class="sub">אין שיעורים השבוע.</p>'}</div>
+<div class="card"><h2 style="font-size:20px;margin-bottom:10px">השיעורים שלי השבוע</h2>${week.length ? week.map(({ date, g, sub }) => `<div class="row" style="padding:6px 0;border-bottom:1px solid var(--line)"><b>${fmt(date)}</b> <span>${esc(H().groupLabel(g))}</span>${sub ? (sub.userId === st.user.id ? ' <span class="tag sub-tag">את/ה מחליף/ה</span>' : ` <span class="tag">הוחלף/ה: ${esc(H().userName(sub.userId))}</span>`) : ''}${isUnav(st.user.id, date) ? ' <span class="tag st-rejected">סימנת שאינך זמין/ה</span>' : ''}${date <= today ? ` <button class="b b-ghost b-sm" data-act="go-att" data-g="${esc(g.id)}" data-d="${date}">נוכחות</button>` : ''}</div>`).join('') : '<p class="sub">אין שיעורים השבוע.</p>'}</div>
 <div class="row"><button class="b b-ghost" data-act="go" data-view="unavail">סימון יום שאינני זמין/ה</button><button class="b b-ghost" data-act="go" data-view="hours">דיווח שעות</button></div>`;
 }
 function unavailSoon() {
   const { st, userName } = H();
   const today = H().todayIL();
   const soon = st.unavail.filter((x) => x.to >= today && x.from <= addDays(today, 30));
-  return soon.length ? `<div class="card" style="border-color:#FECACA;background:#FEF2F2"><h2 style="font-size:20px;margin-bottom:8px">מורים שלא זמינים ב-30 הימים הקרובים</h2>${soon.map((x) => `<div class="row" style="padding:4px 0"><b>${esc(userName(x.userId))}</b> · ${x.from === x.to ? fmt(x.from) : `${fmt(x.from)} – ${fmt(x.to)}`}${x.note ? ` · ${esc(x.note)}` : ''}</div>`).join('')}<button class="linkbtn" data-act="go" data-view="calendar">ליומן</button></div>` : '';
+  const total = (x) => { let n = 0; for (let d = x.from > today ? x.from : today; d <= x.to; d = addDays(d, 1)) n += st.content.sessions.filter((g) => g.active !== false && (g.teacherIds || []).includes(x.userId) && g.day === dayOf(d) && lessonDates(g).includes(d)).length; return n; };
+  const open = (x) => { let n = 0; for (let d = x.from > today ? x.from : today; d <= x.to; d = addDays(d, 1)) n += st.content.sessions.filter((g) => g.active !== false && (g.teacherIds || []).includes(x.userId) && g.day === dayOf(d) && lessonDates(g).includes(d) && !subOf(g.id, d)).length; return n; };
+  return soon.length ? `<div class="card" style="border-color:#FECACA;background:#FEF2F2"><h2 style="font-size:20px;margin-bottom:8px">מורים שלא זמינים ב-30 הימים הקרובים</h2>${soon.map((x) => `<div class="row" style="padding:4px 0"><b>${esc(userName(x.userId))}</b> · ${x.from === x.to ? fmt(x.from) : `${fmt(x.from)} – ${fmt(x.to)}`}${x.note ? ` · ${esc(x.note)}` : ''}${H().canEdit() ? (!total(x) ? ' <span class="tag">אין לו/ה שיעורים בימים האלה</span>' : open(x) ? ` <span class="tag st-rejected">${open(x)} שיעורים בלי מחליף</span>` : ' <span class="tag st-approved">יש מחליפים לכל השיעורים</span>') : ''}</div>`).join('')}<button class="linkbtn" data-act="go" data-view="calendar">ליומן לקביעת מחליפים</button></div>` : '';
 }
 
 /* ---------- events ---------- */
@@ -403,6 +424,21 @@ async function click(act, b) {
       try { await h.api('unavail/' + b.dataset.id, { method: 'DELETE' }); st.unavail = st.unavail.filter((x) => x.id !== b.dataset.id); h.render(); } catch (e) { h.toast(e.message, true); }
       return;
     }
+    case 'sub-open': st.ui.subEdit = b.dataset.k; h.render(); return;
+    case 'sub-cancel': st.ui.subEdit = null; h.render(); return;
+    case 'sub-save': case 'sub-del': {
+      const box = b.closest('.subform');
+      const userId = act === 'sub-del' ? '' : box.querySelector('[data-sub-user]').value;
+      if (act === 'sub-save' && !userId) return h.toast('נא לבחור מורה מחליף/ה', true);
+      if (act === 'sub-del' && !confirm('לבטל את ההחלפה? השיעור יחזור למורה הקבוע.')) return;
+      try {
+        const r = await h.api('subs', { method: 'PUT', body: JSON.stringify({ groupId: b.dataset.g, date: b.dataset.d, userId, note: box.querySelector('[data-sub-note]').value, notify: box.querySelector('[data-sub-mail]').checked }) });
+        st.subs = r.subs; st.ui.subEdit = null;
+        h.toast(act === 'sub-del' ? 'ההחלפה בוטלה' : r.mailed ? 'נשמר ונשלח מייל למחליף/ה' : `נשמר${r.mailError && box.querySelector('[data-sub-mail]').checked ? ` (מייל לא נשלח: ${r.mailError})` : ''}`);
+        h.render();
+      } catch (e) { h.toast(e.message, true); }
+      return;
+    }
     case 'mine': st.ui.mine = b.checked; h.render(); return;
     case 'htab': st.ui.htab = b.dataset.tab; h.render(); return;
     case 'hr-add': hoursDoc.rows = readHourRows(); hoursDoc.rows.push({ id: '', date: `${st.ui.hm}-01`, groupId: '', hours: 1, note: '' }); h.render(); return;
@@ -412,8 +448,14 @@ async function click(act, b) {
       const have = new Set(hoursDoc.rows.map((r) => r.date + r.groupId));
       let added = 0;
       for (const g of ownGroups().filter((x) => x.active !== false)) for (const d of lessonDates(g).filter((x) => x.startsWith(st.ui.hm))) {
-        if (have.has(d + g.id) || isUnav(st.user.id, d)) continue;
+        const s0 = subOf(g.id, d);
+        if (have.has(d + g.id) || isUnav(st.user.id, d) || (s0 && s0.userId !== st.user.id)) continue;
         hoursDoc.rows.push({ id: '', date: d, groupId: g.id, hours: hoursBetween(g.start, g.end), note: '' }); added++;
+      }
+      for (const x of st.subs.filter((x) => x.userId === st.user.id && x.date.startsWith(st.ui.hm))) {
+        const g = groupById(x.groupId);
+        if (!g || have.has(x.date + g.id) || hoursDoc.rows.some((r) => r.date === x.date && r.groupId === g.id)) continue;
+        hoursDoc.rows.push({ id: '', date: x.date, groupId: g.id, hours: hoursBetween(g.start, g.end), note: 'החלפה' }); added++;
       }
       hoursDoc.rows.sort((a, c2) => a.date.localeCompare(c2.date));
       h.toast(added ? `נוספו ${added} שיעורים. בדקו ולחצו "שמירה".` : 'לא נמצאו שיעורים חדשים לחודש הזה');
