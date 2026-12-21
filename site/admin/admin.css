@@ -156,3 +156,4 @@ button,input,select,textarea{font:inherit;color:inherit}
 .pw-eye{position:absolute;inset-block:0;inset-inline-end:4px;margin:auto 0;width:36px;height:36px;display:grid;place-items:center;border:0;background:none;color:#64748B;cursor:pointer;border-radius:8px}
 .pw-eye:hover,.pw-eye[aria-pressed=true]{color:#0F766E;background:#F0FDFA}
 .pw-eye:focus-visible{outline:2px solid #0D9488;outline-offset:1px}
+.ev .ev-time{font-weight:700;color:#0F172A;text-align:right}

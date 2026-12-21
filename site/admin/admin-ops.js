@@ -181,7 +181,7 @@ function calView() {
       const club = clubOf(g);
       const off = (g.teacherIds || []).filter((u) => isUnav(u, date));
       const inTerm = lessonDates(g).includes(date);
-      return `<div class="ev${inTerm ? '' : ' off'}" style="--c:${esc(club?.color || '#22D3EE')}"><b>${esc([g.start, g.end].filter(Boolean).join('–') || 'שעה לא נקבעה')} · ${esc(H().ml(club?.name, 'he'))}</b><span>${esc(H().ml(c.schools.find((s) => s.id === g.schoolId)?.name, 'he'))}</span><span>${(g.teacherIds || []).length ? esc(g.teacherIds.map(userName).join(', ')) : '<span class="warn">אין מורה</span>'}</span>${off.length ? `<span class="warn">לא זמין/ה: ${esc(off.map(userName).join(', '))}</span>` : ''}${inTerm ? '' : '<span class="when">מחוץ לשנת הפעילות</span>'}</div>`;
+      return `<div class="ev${inTerm ? '' : ' off'}" style="--c:${esc(club?.color || '#22D3EE')}"><b>${esc(H().ml(club?.name, 'he'))}</b><span class="ev-time" dir="ltr">${esc([g.start, g.end].filter(Boolean).join('–') || 'שעה לא נקבעה')}</span><span>${esc(H().ml(c.schools.find((s) => s.id === g.schoolId)?.name, 'he'))}</span><span>${(g.teacherIds || []).length ? esc(g.teacherIds.map(userName).join(', ')) : '<span class="warn">אין מורה</span>'}</span>${off.length ? `<span class="warn">לא זמין/ה: ${esc(off.map(userName).join(', '))}</span>` : ''}${inTerm ? '' : '<span class="when">מחוץ לשנת הפעילות</span>'}</div>`;
     }).join('') || '<span class="when">אין חוגים</span>'}</div>`;
   }).join('')}</div>`;
 }
