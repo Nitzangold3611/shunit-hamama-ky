@@ -6,7 +6,7 @@ import { SCENE, SEA_STRIP, WA_ICON, MAIL_ICON, ICONS } from './art.mjs';
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const clip = (s, n) => { s = String(s || '').replace(/\s+/g, ' ').trim(); return s.length > n ? s.slice(0, n - 1).trimEnd() + '…' : s; };
 const VIDEO = '/assets/hero-beach';
-const ASSET_V = '7';
+const ASSET_V = '8';
 
 /** Page path in a language: path('/clubs/robotics', 'en') → '/en/clubs/robotics' */
 export const pathFor = (p, lang) => (lang === 'he' ? p : PREFIX[lang] + (p === '/' ? '/' : p));
@@ -249,6 +249,7 @@ function groupCard(ctx, g, club, { showClub = false } = {}) {
   return `<article class="sc" data-school="${esc(g.schoolId)}" data-club="${esc(g.clubId)}">
 <div class="sc-top">${showClub ? icon(club.icon, club.color, club.stroke, 56, 32) : ''}<div>${showClub ? `<h3>${esc(tx(club.name, lang))}</h3>` : `<h3>${esc(sn)}</h3>`}<div class="where">${showClub ? esc(isCenter(c, g.schoolId) ? sn : t(lang, 'school_of', { x: sn })) : esc(when(g, lang))}</div></div></div>
 ${showClub ? `<div class="when"><span>${esc(when(g, lang))}</span>${note ? `<span class="tag">${esc(note)}</span>` : ''}</div>` : note ? `<div class="when"><span class="tag">${esc(note)}</span></div>` : ''}
+${tx(g.desc, lang) ? `<p class="sc-desc">${esc(tx(g.desc, lang))}</p>` : ''}
 ${st.html}
 <div class="reg">${regButton(ctx, g, club, st.full)}</div>
 ${showClub ? `<a class="btn btn-info sm" href="${esc(pathFor('/clubs/' + club.id, lang))}">${esc(t(lang, 'more_info_club'))}</a>` : ''}

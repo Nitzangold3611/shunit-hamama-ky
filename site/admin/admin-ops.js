@@ -74,7 +74,7 @@ function regText(g, withPending) {
 function regsView() {
   const { st, canEdit } = H();
   const groups = workGroups();
-  if (!groups.length) return `<div class="top"><h1>נרשמים</h1></div><div class="empty">${st.user.role === 'teacher' ? 'עדיין לא חוברו אליך קבוצות. פנה/י למנהל.' : 'אין קבוצות. מוסיפים במסך "קבוצות ומועדים".'}</div>`;
+  if (!groups.length) return `<div class="top"><h1>נרשמים</h1></div><div class="empty">${st.user.role === 'teacher' ? 'עדיין לא חוברו אליך קבוצות. פנה/י למנהל.' : 'אין קבוצות. מוסיפים במסך "חוגים בבתי ספר".'}</div>`;
   const gid = groups.some((g) => g.id === st.ui.rg) ? st.ui.rg : (st.ui.rg = groups[0].id);
   const g = groupById(gid);
   const club = clubOf(g);

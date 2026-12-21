@@ -234,3 +234,4 @@ a.card:hover{transform:translateY(-6px);border-color:var(--cyan);box-shadow:0 10
 .sc .reg .btn-alt{flex:1 1 auto}
 .regdlg .rf-slot{display:grid;gap:16px}
 .regdlg .rf-slot:empty{display:none}
+.sc-desc{margin:10px 0 4px;color:var(--soft);font-size:15px;line-height:1.6}

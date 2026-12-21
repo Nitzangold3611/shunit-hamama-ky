@@ -58,6 +58,8 @@ export function validateContent(c) {
     if (!(Number.isInteger(x.min) && x.min >= 0 && x.min <= 500) || !(Number.isInteger(x.max) && x.max >= 0 && x.max <= 500)) e.push(`${n}: מינימום / מקסימום לא תקינים`);
     if (x.max && x.min > x.max) e.push(`${n}: המינימום גדול מהמקסימום`);
     if (!Array.isArray(x.teacherIds)) e.push(`${n}: מורים לא תקינים`);
+    if (typeof (x.coordinatorId ?? '') !== 'string' || (x.coordinatorId || '').length > 20) e.push(`${n}: רכז לא תקין`);
+    if (!isML(x.desc || {}, 600)) e.push(`${n}: התיאור ארוך מדי (עד 600 תווים)`);
     if ((x.from && !/^\d{4}-\d{2}-\d{2}$/.test(x.from)) || (x.to && !/^\d{4}-\d{2}-\d{2}$/.test(x.to))) e.push(`${n}: תאריך לא תקין`);
   }
   const tm = st.term || {};

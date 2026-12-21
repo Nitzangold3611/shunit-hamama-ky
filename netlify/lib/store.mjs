@@ -95,7 +95,7 @@ export function publicContent(c) {
     settings,
     schools: c.schools || [],
     clubs,
-    sessions: (c.sessions || []).filter((s) => s.active !== false && ids.has(s.clubId)).map(({ teacherIds, ...s }) => s),
+    sessions: (c.sessions || []).filter((s) => s.active !== false && ids.has(s.clubId)).map(({ teacherIds, coordinatorId, ...s }) => s),
     birthdays: c.birthdays || {},
   };
 }

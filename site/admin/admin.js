@@ -148,10 +148,11 @@ ${x.active === false ? '<span class="off">מוסתר</span>' : ''}
     const teachers = st.users.filter((u) => u.role !== 'admin' || true);
     const clubOpts = (sel) => c.clubs.map((x) => `<option value="${esc(x.id)}"${x.id === sel ? ' selected' : ''}>${esc(ml(x.name, 'he'))}</option>`).join('');
     const schoolOpts = (sel) => c.schools.map((x) => `<option value="${esc(x.id)}"${x.id === sel ? ' selected' : ''}>${esc(ml(x.name, 'he'))}</option>`).join('');
+    const coords = st.users.filter((u) => u.role === 'coordinator');
     const tPick = (g, i) => `<details class="tpick"><summary>${(g.teacherIds || []).length ? esc((g.teacherIds || []).map(userName).join(', ')) : 'בחירת מורים'}</summary><div>${teachers.length ? teachers.map((u) => `<label class="chk"><input type="checkbox" data-act="teacher" data-i="${i}" data-uid="${esc(u.id)}" ${(g.teacherIds || []).includes(u.id) ? 'checked' : ''}> ${esc(u.name)} <span class="when">${ROLES[u.role]}</span></label>`).join('') : '<span class="ml-note">אין משתמשים עדיין – מוסיפים במסך "משתמשים"</span>'}</div></details>`;
-    return `<div class="top"><div><h1>קבוצות ומועדים</h1><p class="sub">כל קבוצה היא חוג במקום מסוים (בית ספר או המתנ״ס), ביום ובשעה קבועים, עם מורים, מינימום לפתיחה ומקסימום. הקבוצות מופיעות באתר עם הרשמה ומונה נרשמים, ביומן, בנוכחות ובשעות.</p></div><div class="row">${langSwitch()}</div></div>
-<div class="card"><h2 style="font-size:20px;margin-bottom:10px">קבוצות</h2>
-<div class="scroll"><table class="tbl stack groups-tbl"><thead><tr><th>מקום</th><th>חוג</th><th>יום</th><th>שעה</th><th>מינ׳ / מקס׳</th><th>מורים</th><th>הערה (${LANGS[st.lang]})</th><th>הרשמה</th><th>פעיל</th><th></th></tr></thead><tbody>
+    return `<div class="top"><div><h1>חוגים בבתי ספר</h1><p class="sub">כל שורה היא חוג במקום מסוים (בית ספר או המתנ״ס), ביום ובשעה קבועים, עם מורים, רכז אחראי, מינימום לפתיחה ומקסימום. התיאור מופיע באתר בכרטיס של החוג, עם ההרשמה ומונה הנרשמים.</p></div><div class="row">${langSwitch()}</div></div>
+<div class="card"><h2 style="font-size:20px;margin-bottom:10px">חוגים</h2>${coords.length ? '' : '<p class="ml-note" style="margin-bottom:8px">כדי לבחור רכז אחראי, מגדירים קודם משתמשים מסוג רכז במסך "משתמשים".</p>'}
+<div class="scroll"><table class="tbl stack groups-tbl"><thead><tr><th>מקום</th><th>חוג</th><th>יום</th><th>שעה</th><th>מינ׳ / מקס׳</th><th>מורים</th><th>רכז אחראי</th><th>הערה (${LANGS[st.lang]})</th><th>הרשמה</th><th>פעיל</th><th></th></tr></thead><tbody>
 ${(c.sessions || []).map((x, i) => `<tr>
 <td><select class="inl" data-path="sessions.${i}.schoolId" aria-label="מקום">${schoolOpts(x.schoolId)}</select></td>
 <td><select class="inl" data-path="sessions.${i}.clubId" aria-label="חוג">${clubOpts(x.clubId)}</select></td>
@@ -159,20 +160,18 @@ ${(c.sessions || []).map((x, i) => `<tr>
 <td><div class="row" style="flex-wrap:nowrap"><input class="inl" type="time" data-path="sessions.${i}.start" value="${esc(x.start || '')}" aria-label="התחלה" style="width:104px">–<input class="inl" type="time" data-path="sessions.${i}.end" value="${esc(x.end || '')}" aria-label="סיום" style="width:104px"></div></td>
 <td><div class="row" style="flex-wrap:nowrap"><input class="inl" type="number" min="0" data-path="sessions.${i}.min" data-num value="${x.min || 0}" aria-label="מינימום לפתיחה" style="width:64px">/<input class="inl" type="number" min="0" data-path="sessions.${i}.max" data-num value="${x.max || 0}" aria-label="מקסימום" style="width:64px"></div></td>
 <td>${tPick(x, i)}</td>
+<td><select class="inl" data-path="sessions.${i}.coordinatorId" aria-label="רכז אחראי"><option value="">—</option>${coords.map((u) => `<option value="${esc(u.id)}"${u.id === x.coordinatorId ? ' selected' : ''}>${esc(u.name)}${u.active === false ? ' (מושבת)' : ''}</option>`).join('')}${x.coordinatorId && !coords.some((u) => u.id === x.coordinatorId) ? `<option value="${esc(x.coordinatorId)}" selected>${esc(userName(x.coordinatorId))} (לא רכז)</option>` : ''}</select></td>
 <td><input class="inl" data-path="sessions.${i}.note" data-ml dir="${st.lang === 'he' ? 'rtl' : 'ltr'}" value="${esc(ml(x.note, st.lang))}" placeholder="${esc(st.lang !== 'he' ? ml(x.note, 'he') : 'למשל: 2 קבוצות')}"></td>
 <td><input type="checkbox" data-path="sessions.${i}.regOpen" data-bool ${x.regOpen !== false ? 'checked' : ''} aria-label="הרשמה פתוחה"></td>
 <td><input type="checkbox" data-path="sessions.${i}.active" data-bool ${x.active !== false ? 'checked' : ''} aria-label="פעיל"></td>
 <td><button class="b b-danger b-sm" data-act="session-del" data-i="${i}">מחיקה</button></td>
-</tr>`).join('')}
+</tr>
+<tr class="desc-row"><td colspan="11"><label class="f">תיאור לאתר (${LANGS[st.lang]})<small>מופיע בכרטיס החוג בעמוד בתי הספר ובעמוד החוג. עד 600 תווים</small><textarea class="inl" rows="2" maxlength="600" data-path="sessions.${i}.desc" data-ml dir="${st.lang === 'he' ? 'rtl' : 'ltr'}" placeholder="${esc(st.lang !== 'he' ? ml(x.desc, 'he') : 'תיאור קצר שיופיע באתר (לא חובה)')}">${esc(ml(x.desc, st.lang))}</textarea></label></td></tr>`).join('')}
 </tbody></table></div>
 <p class="ml-note">מינימום 0 = אין מינימום. מקסימום 0 = אין הגבלה (כשהקבוצה מלאה, הרשמות חדשות נכנסות לרשימת המתנה).</p>
 <div class="row" style="margin-top:10px"><button class="b b-ghost" data-act="session-add">+ קבוצה</button>${aiBtn('schools')}</div></div>
 
-<div class="card"><h2 style="font-size:20px;margin-bottom:10px">מקומות (בתי ספר והמתנ״ס)</h2>
-<div class="scroll"><table class="tbl stack"><thead><tr><th>שם (${LANGS[st.lang]})</th><th></th></tr></thead><tbody>
-${c.schools.map((x, i) => `<tr><td><input class="inl" data-path="schools.${i}.name" data-ml dir="${st.lang === 'he' ? 'rtl' : 'ltr'}" value="${esc(ml(x.name, st.lang))}" placeholder="${esc(st.lang !== 'he' ? ml(x.name, 'he') : '')}"></td><td>${x.center ? '<span class="tag">המתנ״ס</span>' : `<button class="b b-danger b-sm" data-act="school-del" data-i="${i}">מחיקה</button>`}</td></tr>`).join('')}
-</tbody></table></div>
-<div class="row" style="margin-top:10px"><button class="b b-ghost" data-act="school-add">+ בית ספר</button></div></div>`;
+${role() === 'admin' ? '<p class="sub">את רשימת בתי הספר מנהלים ב<button class="linkbtn" data-act="go" data-view="settings">הגדרות</button>.</p>' : placesCard()}`;
   },
 
   settings() {
@@ -188,9 +187,19 @@ ${field('settings.siteUrl', 'כתובת האתר', { hint: 'הדומיין הס�
 ${field('settings.term.start', 'תחילת החוגים', { type: 'date', hint: 'מכאן מתחילים תאריכי השיעורים בנוכחות ובשעות' })}
 ${field('settings.term.end', 'סוף החוגים', { type: 'date' })}
 </div>
+${placesCard()}
 <p class="sub">סביבה: ${st.me.env === 'production' ? 'אתר אמיתי' : 'אתר בדיקה (dev) – הנתונים נפרדים מהאתר האמיתי'}</p>`;
   },
 };
+
+function placesCard() {
+  const c = st.content;
+  return `<div class="card"><h2 style="font-size:20px;margin-bottom:10px">בתי ספר ומקומות</h2>
+<div class="scroll"><table class="tbl stack"><thead><tr><th>שם (${LANGS[st.lang]})</th><th></th></tr></thead><tbody>
+${c.schools.map((x, i) => `<tr><td><input class="inl" data-path="schools.${i}.name" data-ml dir="${st.lang === 'he' ? 'rtl' : 'ltr'}" value="${esc(ml(x.name, st.lang))}" placeholder="${esc(st.lang !== 'he' ? ml(x.name, 'he') : '')}"></td><td>${x.center ? '<span class="tag">המתנ״ס</span>' : `<button class="b b-danger b-sm" data-act="school-del" data-i="${i}">מחיקה</button>`}</td></tr>`).join('')}
+</tbody></table></div>
+<div class="row" style="margin-top:10px"><button class="b b-ghost" data-act="school-add">+ בית ספר</button></div></div>`;
+}
 
 function clubEditor(i) {
   const x = st.content.clubs[i];
@@ -296,7 +305,7 @@ const NAV = [
   ['inbox', 'פניות', ['admin', 'coordinator'], () => st.inq.filter((x) => x.type !== 'birthday' && x.status === 'new').length],
   ['birthdays', 'ימי הולדת ואירועים', ['admin', 'coordinator'], () => st.inq.filter((x) => x.type === 'birthday' && x.status === 'new').length],
   ['clubs', 'חוגים ותכנים', ['admin', 'coordinator']],
-  ['schools', 'קבוצות ומועדים', ['admin', 'coordinator']],
+  ['schools', 'חוגים בבתי ספר', ['admin', 'coordinator']],
   ['users', 'משתמשים', ['admin']],
   ['settings', 'הגדרות', ['admin']],
   ['account', 'החשבון שלי', ['admin', 'coordinator', 'teacher']],
@@ -370,7 +379,7 @@ document.addEventListener('click', async (e) => {
     if (used && !confirm(`בבית הספר הזה יש ${used} חוגים. למחוק גם אותם?`)) return;
     c.schools.splice(i, 1); c.sessions = c.sessions.filter((s) => s.schoolId !== id); render(); return;
   }
-  if (act === 'session-add') { c.sessions.push({ id: 's' + uid(), schoolId: c.schools[0]?.id || '', clubId: c.clubs[0]?.id || '', day: 0, start: '', end: '', min: 0, max: 0, teacherIds: [], regOpen: true, note: { he: '', en: '', ru: '' }, active: true }); render(); return; }
+  if (act === 'session-add') { c.sessions.push({ id: 's' + uid(), schoolId: c.schools[0]?.id || '', clubId: c.clubs[0]?.id || '', day: 0, start: '', end: '', min: 0, max: 0, teacherIds: [], coordinatorId: '', regOpen: true, note: { he: '', en: '', ru: '' }, desc: { he: '', en: '', ru: '' }, active: true }); render(); return; }
   if (act === 'teacher') { const g = c.sessions[i]; const set = new Set(g.teacherIds || []); b.checked ? set.add(b.dataset.uid) : set.delete(b.dataset.uid); g.teacherIds = [...set]; dirty(); const sum = b.closest('details').querySelector('summary'); sum.textContent = g.teacherIds.length ? g.teacherIds.map(userName).join(', ') : 'בחירת מורים'; return; }
   if (act === 'field-add') { c.clubs[i].regFields.push({ id: 'f' + uid(), type: 'text', required: false, label: { he: '', en: '', ru: '' } }); render(); return; }
   if (act === 'field-del') { c.clubs[i].regFields.splice(Number(b.dataset.k), 1); render(); return; }
@@ -426,7 +435,7 @@ async function translate(btn) {
   const c = st.content;
   const paths = [];
   if (scope === 'club') { const P = `clubs.${st.club}`; paths.push(...['name', 'short', 'lead', 'items', 'ages', 'schedule', 'price', 'seoTitle', 'seoDescription', 'imageAlt'].map((f) => `${P}.${f}`)); }
-  if (scope === 'schools') { c.schools.forEach((_, i) => paths.push(`schools.${i}.name`)); c.sessions.forEach((_, i) => paths.push(`sessions.${i}.note`)); }
+  if (scope === 'schools') { c.schools.forEach((_, i) => paths.push(`schools.${i}.name`)); c.sessions.forEach((_, i) => { paths.push(`sessions.${i}.note`); paths.push(`sessions.${i}.desc`); }); }
   if (scope === 'birthdays') paths.push('birthdays.text', 'birthdays.capacity', 'birthdays.price');
   const src = paths.map((p) => [p, ml(getPath(c, p), 'he')]).filter(([, v]) => (Array.isArray(v) ? v.length : String(v || '').trim()));
   if (!src.length) return toast('אין טקסט בעברית לתרגם', true);

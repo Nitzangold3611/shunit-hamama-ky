@@ -33,6 +33,8 @@ export function normalize(c) {
     s.teacherIds ||= [];
     s.regOpen ??= true;
     s.note ||= L();
+    s.desc ||= L();
+    s.coordinatorId ??= '';
     delete s.time;
   }
   return c;
