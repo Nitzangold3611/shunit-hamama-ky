@@ -192,6 +192,14 @@ ${placesCard()}
   },
 };
 
+/** the fields every new club's registration form starts with (same as the server's defaults) */
+function defaultRegFields() {
+  return [
+    { id: 'childName', type: 'text', required: true, label: { he: 'שם הילד/ה', en: 'Child’s name', ru: 'Имя ребёнка' } },
+    { id: 'grade', type: 'text', required: true, label: { he: 'כיתה', en: 'Grade', ru: 'Класс' } },
+  ];
+}
+
 function placesCard() {
   const c = st.content;
   return `<div class="card"><h2 style="font-size:20px;margin-bottom:10px">בתי ספר ומקומות</h2>
@@ -364,7 +372,7 @@ document.addEventListener('click', async (e) => {
   if (act === 'club-back') { st.club = null; render(); return; }
   if (act === 'club-up' || act === 'club-down') { const j = act === 'club-up' ? i - 1 : i + 1; [c.clubs[i], c.clubs[j]] = [c.clubs[j], c.clubs[i]]; c.clubs.forEach((x, k) => { x.order = k + 1; }); render(); return; }
   if (act === 'club-add') {
-    c.clubs.push({ id: 'new-club-' + uid(), _new: true, active: false, home: true, order: c.clubs.length + 1, icon: 'cube', color: '#22D3EE', stroke: '#03141C', image: '', name: { he: '', en: '', ru: '' }, short: { he: '', en: '', ru: '' }, lead: { he: '', en: '', ru: '' }, items: { he: [], en: [], ru: [] }, ages: {}, schedule: {}, price: {}, seoTitle: {}, seoDescription: {}, imageAlt: {} });
+    c.clubs.push({ id: 'new-club-' + uid(), _new: true, active: false, home: true, order: c.clubs.length + 1, icon: 'cube', color: '#22D3EE', stroke: '#03141C', image: '', name: { he: '', en: '', ru: '' }, short: { he: '', en: '', ru: '' }, lead: { he: '', en: '', ru: '' }, items: { he: [], en: [], ru: [] }, ages: {}, schedule: {}, price: {}, seoTitle: {}, seoDescription: {}, imageAlt: {}, regFields: defaultRegFields() });
     st.club = c.clubs.length - 1; st.lang = 'he'; render(); return;
   }
   if (act === 'club-del') {
@@ -381,7 +389,7 @@ document.addEventListener('click', async (e) => {
   }
   if (act === 'session-add') { c.sessions.push({ id: 's' + uid(), schoolId: c.schools[0]?.id || '', clubId: c.clubs[0]?.id || '', day: 0, start: '', end: '', min: 0, max: 0, teacherIds: [], coordinatorId: '', regOpen: true, note: { he: '', en: '', ru: '' }, desc: { he: '', en: '', ru: '' }, active: true }); render(); return; }
   if (act === 'teacher') { const g = c.sessions[i]; const set = new Set(g.teacherIds || []); b.checked ? set.add(b.dataset.uid) : set.delete(b.dataset.uid); g.teacherIds = [...set]; dirty(); const sum = b.closest('details').querySelector('summary'); sum.textContent = g.teacherIds.length ? g.teacherIds.map(userName).join(', ') : 'בחירת מורים'; return; }
-  if (act === 'field-add') { c.clubs[i].regFields.push({ id: 'f' + uid(), type: 'text', required: false, label: { he: '', en: '', ru: '' } }); render(); return; }
+  if (act === 'field-add') { (c.clubs[i].regFields ||= defaultRegFields()).push({ id: 'f' + uid(), type: 'text', required: false, label: { he: '', en: '', ru: '' } }); render(); return; }
   if (act === 'field-del') { c.clubs[i].regFields.splice(Number(b.dataset.k), 1); render(); return; }
   if (act === 'field-up' || act === 'field-down') { const f = c.clubs[i].regFields; const k = Number(b.dataset.k); const j = act === 'field-up' ? k - 1 : k + 1; [f[k], f[j]] = [f[j], f[k]]; render(); return; }
   if (act === 'session-del') { c.sessions.splice(i, 1); render(); return; }
