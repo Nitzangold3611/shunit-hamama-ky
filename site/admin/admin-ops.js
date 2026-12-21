@@ -30,6 +30,10 @@ const groupById = (id) => H().st.content.sessions.find((g) => g.id === id);
 const clubOf = (g) => H().st.content.clubs.find((c) => c.id === g?.clubId);
 const childName = (r, club) => { const f = (club?.regFields || [])[0]; return (f && r.answers?.[f.id] && typeof r.answers[f.id] === 'string' ? r.answers[f.id] : '') || r.parentName; };
 const answerText = (f, v) => (f.type === 'checkbox' ? (v ? 'כן' : 'לא') : v || '');
+const ownGroups = () => H().st.content.sessions.filter((g) => (g.teacherIds || []).includes(H().st.user.id));
+/** groups for regs/attendance: a manager who also teaches can narrow the list to their own groups */
+const workGroups = () => { const { st, myGroups } = H(); const own = ownGroups(); if (st.user.role === 'teacher' || !own.length) return myGroups(); if (st.ui.mine === undefined) st.ui.mine = true; return st.ui.mine ? own : myGroups(); };
+const mineToggle = () => (H().st.user.role !== 'teacher' && ownGroups().length ? `<label class="chk"><input type="checkbox" data-act="mine" ${H().st.ui.mine ? 'checked' : ''}> רק הקבוצות שלי</label>` : '');
 const isUnav = (uid, date) => H().st.unavail.some((x) => x.userId === uid && x.from <= date && date <= x.to);
 function groupOptions(list, sel) {
   const byClub = {};
@@ -62,8 +66,8 @@ function regText(g, withPending) {
 }
 
 function regsView() {
-  const { st, canEdit, myGroups } = H();
-  const groups = myGroups();
+  const { st, canEdit } = H();
+  const groups = workGroups();
   if (!groups.length) return `<div class="top"><h1>נרשמים</h1></div><div class="empty">${st.user.role === 'teacher' ? 'עדיין לא חוברו אליך קבוצות. פנה/י למנהל.' : 'אין קבוצות. מוסיפים במסך "קבוצות ומועדים".'}</div>`;
   const gid = groups.some((g) => g.id === st.ui.rg) ? st.ui.rg : (st.ui.rg = groups[0].id);
   const g = groupById(gid);
@@ -81,6 +85,7 @@ function regsView() {
 <select data-ui="rg" aria-label="קבוצה">${groupOptions(groups, gid)}</select>
 <select data-ui="rgStatus" aria-label="סטטוס"><option value="">כל הסטטוסים</option>${Object.entries(REG_STATUS).map(([k, v]) => `<option value="${k}"${k === f ? ' selected' : ''}>${v}</option>`).join('')}</select>
 <button class="b b-ghost" data-act="regs-csv">ייצוא ל-CSV</button>
+${mineToggle()}
 </div>
 <div class="sum"><span>אושרו: ${n('approved')}</span><span>ממתינים: ${n('pending')}</span><span>רשימת המתנה: ${n('waitlist')}</span>${g.min ? `<span>מינימום לפתיחה: ${g.min}${n('approved') >= g.min ? ' ✓' : ` (חסרים ${g.min - n('approved')})`}</span>` : ''}${g.max ? `<span>מקסימום: ${g.max}</span>` : ''}<span>מורים: ${esc((g.teacherIds || []).map(H().userName).join(', ') || '—')}</span></div>
 ${list.length ? `<div class="scroll"><table class="tbl stack"><thead><tr><th>#</th>${fields.map((x) => `<th>${esc(H().ml(x.label, 'he'))}</th>`).join('')}<th>הורה</th><th>טלפון</th><th>סטטוס</th>${edit ? '<th>הערה</th><th></th>' : ''}</tr></thead><tbody>
@@ -107,8 +112,8 @@ ${sendBox('regs', { phone: teacher?.phone || '' })}`;
 
 /* ---------- attendance ---------- */
 function attView() {
-  const { st, myGroups } = H();
-  const groups = myGroups().filter((g) => g.active !== false);
+  const { st } = H();
+  const groups = workGroups().filter((g) => g.active !== false);
   if (!groups.length) return `<div class="top"><h1>נוכחות</h1></div><div class="empty">אין קבוצות להצגה.</div>`;
   const gid = groups.some((g) => g.id === st.ui.ag) ? st.ui.ag : (st.ui.ag = groups[0].id);
   const g = groupById(gid);
@@ -133,6 +138,7 @@ function attView() {
 <div class="filters">
 <select data-ui="ag" aria-label="קבוצה">${groupOptions(groups, gid)}</select>
 <select data-ui="ad" aria-label="תאריך השיעור">${dates.map((d) => `<option value="${d}"${d === date ? ' selected' : ''}>${fmt(d)}${d === today ? ' (היום)' : d > today ? ' (עתידי)' : ''}${(g.teacherIds || []).some((u) => isUnav(u, d)) ? ' – מורה לא זמין' : ''}</option>`).join('')}</select>
+${mineToggle()}
 </div>
 ${kids.length ? `<div class="card"><div class="top" style="margin-bottom:8px"><h2 style="font-size:20px">שיעור ${fmt(date)} · ${Object.values(marked).filter(Boolean).length}/${kids.length} נכחו</h2><div class="row"><button class="b b-ghost b-sm" data-act="att-all">כולם הגיעו</button><button class="b b-ghost b-sm" data-act="att-none">ניקוי</button></div></div>
 <div class="att" id="att-list">${kids.map((k) => `<label class="${marked[k.id] ? 'on' : ''}"><input type="checkbox" data-kid="${k.id}" ${marked[k.id] ? 'checked' : ''}> ${esc(childName(k, club))}</label>`).join('')}</div>
@@ -153,7 +159,7 @@ function calView() {
   const c = st.content;
   const today = H().todayIL();
   const ws = st.ui.cw || (st.ui.cw = weekStart(today));
-  const f = st.ui.cf ||= { teacher: st.user.role === 'teacher' ? st.user.id : '', club: '', day: '', place: '' };
+  const f = st.ui.cf ||= { teacher: st.user.role === 'teacher' || ownGroups().length ? st.user.id : '', club: '', day: '', place: '' };
   const groups = c.sessions.filter((g) => g.active !== false
     && (!f.teacher || (f.teacher === '-' ? !(g.teacherIds || []).length : (g.teacherIds || []).includes(f.teacher)))
     && (!f.club || g.clubId === f.club) && (f.day === '' || g.day === Number(f.day)) && (!f.place || g.schoolId === f.place));
@@ -189,7 +195,7 @@ function unavailView() {
   const past = st.unavail.filter((x) => x.to < today).reverse();
   const lessons = (x) => { let n = 0; for (let d = x.from; d <= x.to; d = addDays(d, 1)) n += st.content.sessions.filter((g) => g.active !== false && (g.teacherIds || []).includes(x.userId) && g.day === dayOf(d) && lessonDates(g).includes(d)).length; return n; };
   const row = (x) => `<div class="card inq" style="margin-bottom:8px"><div class="inq-h">${teacher ? '' : `<h3>${esc(userName(x.userId))}</h3>`}<b>${x.from === x.to ? fmt(x.from) : `${fmt(x.from)} – ${fmt(x.to)}`}</b><span class="tag">${lessons(x)} שיעורים</span>${x.note ? `<span class="when">${esc(x.note)}</span>` : ''}<button class="b b-danger b-sm" data-act="unav-del" data-id="${x.id}" style="margin-inline-start:auto">מחיקה</button></div></div>`;
-  const tUsers = st.users.filter((u) => u.role !== 'admin');
+  const tUsers = st.users.filter((u) => u.active !== false);
   return `<div class="top"><div><h1>${teacher ? 'הזמינות שלי' : 'זמינות מורים'}</h1><p class="sub">מסמנים יום או תקופה שבהם לא ניתן להגיע. המנהל מקבל מייל מיד, עם רשימת השיעורים שצריך להם מחליף.</p></div></div>
 <form class="card" id="unav-add"><div class="grid3">
 ${teacher ? '' : `<label class="f">מורה<select name="userId" required>${tUsers.map((u) => `<option value="${esc(u.id)}">${esc(u.name)}</option>`).join('')}</select></label>`}
@@ -208,7 +214,7 @@ function myHours() {
   const month = st.ui.hm || (st.ui.hm = H().todayIL().slice(0, 7));
   if (!hoursDoc || hoursDoc._key !== `${st.user.id}/${month}`) { loadHours(month); return '<p class="sub">טוען…</p>'; }
   const locked = hoursDoc.status === 'approved';
-  const groups = myGroups();
+  const groups = ownGroups();
   const total = hoursDoc.rows.reduce((a, r) => a + (Number(r.hours) || 0), 0);
   return `<div class="filters"><label class="f" style="flex-direction:row">חודש <input type="month" data-ui="hm" value="${month}"></label><span class="tag st-${hoursDoc.status}">${HOURS_STATUS[hoursDoc.status]}</span>${hoursDoc.submittedAt ? `<span class="when">הוגש ${new Date(hoursDoc.submittedAt).toLocaleDateString('he-IL')}</span>` : ''}</div>
 <div class="card">
@@ -263,7 +269,7 @@ ${rows.map((x) => `<tr><td>${esc(x.it.name)}</td><td>${fmt(x.date)}</td><td>${es
 <div class="row" style="margin-top:10px"><button class="b b-ghost" data-act="hr-csv">ייצוא ל-CSV</button></div>
 ${sendBox('hours')}`;
   }
-  const people = st.users.filter((u) => u.role !== 'admin');
+  const people = st.users;
   return `<div class="filters">
 <label class="f">מחודש<input type="month" data-rep="from" value="${r.from}"></label>
 <label class="f">עד חודש<input type="month" data-rep="to" value="${r.to}"></label>
@@ -397,6 +403,7 @@ async function click(act, b) {
       try { await h.api('unavail/' + b.dataset.id, { method: 'DELETE' }); st.unavail = st.unavail.filter((x) => x.id !== b.dataset.id); h.render(); } catch (e) { h.toast(e.message, true); }
       return;
     }
+    case 'mine': st.ui.mine = b.checked; h.render(); return;
     case 'htab': st.ui.htab = b.dataset.tab; h.render(); return;
     case 'hr-add': hoursDoc.rows = readHourRows(); hoursDoc.rows.push({ id: '', date: `${st.ui.hm}-01`, groupId: '', hours: 1, note: '' }); h.render(); return;
     case 'hr-del': hoursDoc.rows = readHourRows(); hoursDoc.rows.splice(Number(b.dataset.k), 1); h.render(); return;
@@ -404,7 +411,7 @@ async function click(act, b) {
       hoursDoc.rows = readHourRows();
       const have = new Set(hoursDoc.rows.map((r) => r.date + r.groupId));
       let added = 0;
-      for (const g of h.myGroups().filter((x) => x.active !== false)) for (const d of lessonDates(g).filter((x) => x.startsWith(st.ui.hm))) {
+      for (const g of ownGroups().filter((x) => x.active !== false)) for (const d of lessonDates(g).filter((x) => x.startsWith(st.ui.hm))) {
         if (have.has(d + g.id) || isUnav(st.user.id, d)) continue;
         hoursDoc.rows.push({ id: '', date: d, groupId: g.id, hours: hoursBetween(g.start, g.end), note: '' }); added++;
       }

@@ -242,7 +242,7 @@ export default async (req, context) => {
     if (!/^\d{4}-\d{2}$/.test(from) || !/^\d{4}-\d{2}$/.test(to) || to < from) return json({ error: 'טווח חודשים לא תקין' }, 400);
     const months = [];
     for (let d = new Date(from + '-01T00:00:00Z'); d.toISOString().slice(0, 7) <= to && months.length < 36; d.setUTCMonth(d.getUTCMonth() + 1)) months.push(d.toISOString().slice(0, 7));
-    const users = (await loadUsers()).filter((u) => u.role === 'teacher' || u.role === 'coordinator');
+    const users = await loadUsers(); // everyone who reported hours, managers who also teach included
     const docs = await Promise.all(users.flatMap((u) => months.map(async (m) => ({ u, m, doc: await getHours(u.id, m) }))));
     return json({ months, items: docs.filter((x) => x.doc.rows.length).map(({ u, m, doc }) => ({ userId: u.id, name: u.name, month: m, status: doc.status, rows: doc.rows })) });
   }
