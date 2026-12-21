@@ -97,29 +97,64 @@
     });
   }
 
-  /* schools page: WhatsApp per session, registration dialog, filters */
+  /* registration for a group: the dialog takes the club's own fields from its <template> */
   const dlg = document.getElementById('regdlg');
-  for (const card of document.querySelectorAll('.sc')) {
-    const { cname, sname, when } = card.dataset;
-    card.querySelector('.js-reg-wa').href = waLink(S('wa_reg', { x: cname, s: sname, d: when }));
-    card.querySelector('.js-reg-form').addEventListener('click', () => {
-      if (!dlg) return;
-      const form = dlg.querySelector('form');
-      form.reset();
-      setStatus(form, '', '');
-      Object.assign(form.dataset, { cname, sname, when });
-      form.elements.sessionId.value = card.dataset.session;
-      form.elements.clubId.value = card.dataset.club;
-      dlg.querySelector('#regdlg-t').textContent = S('reg_title', { x: cname });
-      dlg.querySelector('.dlg-sub').textContent = `${sname} · ${when}`;
-      form.dispatchEvent(new Event('input'));
-      if (dlg.showModal) dlg.showModal(); else dlg.setAttribute('open', '');
-      form.elements.childName.focus();
-    });
-  }
   if (dlg) {
+    const form = dlg.querySelector('form');
+    const slot = form.querySelector('.rf-slot');
+    const wa = form.querySelector('.js-wa');
+    const regText = () => {
+      const lines = [S('wa_reg_head', { x: form.dataset.cname || '', s: form.dataset.sname || '', d: form.dataset.when || '' })];
+      for (const el of slot.querySelectorAll('[data-ans]')) {
+        const label = el.closest('label').firstChild.textContent.trim();
+        const v = el.type === 'checkbox' ? (el.checked ? '✓' : '') : el.tagName === 'SELECT' ? (el.value ? el.options[el.selectedIndex].text : '') : el.value.trim();
+        if (v) lines.push(`${label}: ${v}`);
+      }
+      if (val(form, 'parentName')) lines.push(S('wa_name', { x: val(form, 'parentName') }));
+      if (val(form, 'phone')) lines.push(S('wa_phone', { x: val(form, 'phone') }));
+      return lines.join('\n');
+    };
+    const refresh = () => { wa.href = waLink(regText()); };
+    form.addEventListener('input', refresh);
+    form.addEventListener('change', refresh);
+    for (const btn of document.querySelectorAll('.js-reg')) {
+      btn.addEventListener('click', () => {
+        form.reset();
+        setStatus(form, '', '');
+        const tpl = document.getElementById('rf-' + btn.dataset.club);
+        slot.replaceChildren(tpl ? tpl.content.cloneNode(true) : '');
+        Object.assign(form.dataset, { cname: btn.dataset.cname, sname: btn.dataset.sname, when: btn.dataset.when });
+        form.elements.groupId.value = btn.dataset.group;
+        dlg.querySelector('#regdlg-t').textContent = S('reg_title', { x: btn.dataset.cname });
+        dlg.querySelector('.dlg-sub').textContent = `${btn.dataset.sname} · ${btn.dataset.when}`;
+        form.querySelector('button[type=submit]').hidden = false;
+        refresh();
+        if (dlg.showModal) dlg.showModal(); else dlg.setAttribute('open', '');
+        (slot.querySelector('input,select,textarea') || form.elements.parentName).focus();
+      });
+    }
     dlg.querySelector('.js-close').addEventListener('click', () => dlg.close());
     dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); });
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const missing = [...form.querySelectorAll('[required]')].find((el) => (el.type === 'checkbox' ? !el.checked : !el.value.trim()));
+      if (missing) { setStatus(form, 'err', S('err_required')); missing.focus(); return; }
+      if (!form.elements.consent.checked) { setStatus(form, 'err', S('err_consent')); form.elements.consent.focus(); return; }
+      const answers = {};
+      for (const el of slot.querySelectorAll('[data-ans]')) answers[el.dataset.ans] = el.type === 'checkbox' ? el.checked : el.value.trim();
+      const btn = form.querySelector('button[type=submit]');
+      btn.disabled = true;
+      setStatus(form, '', S('sending'));
+      let out = {}, ok = false;
+      try {
+        const res = await fetch('/api/register', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ groupId: val(form, 'groupId'), parentName: val(form, 'parentName'), phone: val(form, 'phone'), email: val(form, 'email'), website: val(form, 'website'), consent: form.elements.consent.checked, answers, lang: HY.lang }) });
+        out = await res.json().catch(() => ({}));
+        ok = res.ok && out.ok;
+      } catch { ok = false; }
+      btn.disabled = false;
+      if (ok) { setStatus(form, 'ok', S(out.status === 'waitlist' ? 'reg_ok_wait' : 'reg_ok')); btn.hidden = true; }
+      else setStatus(form, 'err', out.errors ? Object.values(out.errors).join(' · ') : out.error || S('sent_fail'));
+    });
   }
 
   const fs = document.getElementById('f-school'), fc = document.getElementById('f-club');

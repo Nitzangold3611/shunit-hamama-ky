@@ -4,6 +4,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { SEED } from '../../data/seed.mjs';
+import { normalize } from './model.mjs';
 
 const DATA_STORE = 'hy-data';
 const IMAGE_STORE = 'hy-images';
@@ -65,7 +66,7 @@ export const imageStore = () => blobStore(IMAGE_STORE);
 /** Full content document. Falls back to the bundled seed until the first save. */
 export async function loadContent() {
   const c = await (await dataStore()).get('content', { type: 'json' });
-  return c || structuredClone(SEED);
+  return normalize(c || structuredClone(SEED));
 }
 
 export async function saveContent(content) {
@@ -94,7 +95,16 @@ export function publicContent(c) {
     settings,
     schools: c.schools || [],
     clubs,
-    sessions: (c.sessions || []).filter((s) => s.active !== false && ids.has(s.clubId)),
+    sessions: (c.sessions || []).filter((s) => s.active !== false && ids.has(s.clubId)).map(({ teacherIds, ...s }) => s),
     birthdays: c.birthdays || {},
   };
+}
+
+/* ---------- small JSON documents ---------- */
+export async function getDoc(key, fallback) {
+  return (await (await dataStore()).get(key, { type: 'json' })) ?? fallback;
+}
+export async function setDoc(key, value) {
+  await (await dataStore()).setJSON(key, value);
+  return value;
 }

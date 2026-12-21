@@ -5,9 +5,9 @@ export const LANG_LABEL = { he: 'עברית', en: 'English', ru: 'Русский
 export const LANG_SHORT = { he: 'עב', en: 'EN', ru: 'RU' };
 export const PREFIX = { he: '', en: '/en', ru: '/ru' };
 export const DAYS = {
-  he: ['א׳', 'ב׳', 'ג׳', 'ד׳', 'ה׳'],
-  en: ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday'],
-  ru: ['воскресенье', 'понедельник', 'вторник', 'среда', 'четверг'],
+  he: ['א׳', 'ב׳', 'ג׳', 'ד׳', 'ה׳', 'ו׳'],
+  en: ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'],
+  ru: ['воскресенье', 'понедельник', 'вторник', 'среда', 'четверг', 'пятница'],
 };
 
 const S = {
@@ -137,6 +137,24 @@ const S = {
   club_desc: { he: 'חוג {x} בחממת ים, מתנ״ס קריית ים: {s}', en: '{x} at Hamat Yam, Kiryat Yam Community Center: {s}', ru: '{x} в Хамат Ям, матнас Кирьят-Яма: {s}' },
   nf_title: { he: 'העמוד לא נמצא', en: 'Page not found', ru: 'Страница не найдена' },
   nf_text: { he: 'אולי הקישור השתנה. אפשר לחזור לעמוד הראשי.', en: 'The link may have changed. You can go back to the home page.', ru: 'Возможно, ссылка изменилась. Можно вернуться на главную.' },
+  groups_t: { he: 'קבוצות והרשמה', en: 'Groups & sign-up', ru: 'Группы и запись' },
+  groups_p: { he: 'בחרו קבוצה ונרשמים. כל הרשמה מאושרת על ידינו, והמונה מציג רק הרשמות שאושרו.', en: 'Choose a group and sign up. We approve every sign-up, and the counter shows approved sign-ups only.', ru: 'Выберите группу и запишитесь. Мы подтверждаем каждую запись; счётчик показывает только подтверждённые.' },
+  no_groups: { he: 'עדיין אין קבוצות פתוחות להרשמה. השאירו פרטים ונחזור אליכם.', en: 'There are no groups open for sign-up yet. Leave your details and we’ll get back to you.', ru: 'Пока нет групп, открытых для записи. Оставьте данные – мы свяжемся с вами.' },
+  reg_count: { he: '{n} נרשמו', en: '{n} signed up', ru: 'Записались: {n}' },
+  reg_min: { he: 'מינימום לפתיחת הקבוצה: {m}', en: 'Minimum to open the group: {m}', ru: 'Минимум для открытия группы: {m}' },
+  reg_missing: { he: 'חסרים עוד {k} כדי שהקבוצה תיפתח', en: '{k} more needed to open the group', ru: 'Для открытия группы нужно ещё {k}' },
+  reg_opens: { he: 'הקבוצה נפתחת', en: 'The group is opening', ru: 'Группа открывается' },
+  seats_left: { he: 'נותרו {n} מקומות', en: '{n} places left', ru: 'Осталось мест: {n}' },
+  reg_full: { he: 'הקבוצה מלאה – אפשר להירשם לרשימת המתנה', en: 'The group is full – you can join the waiting list', ru: 'Группа заполнена – можно записаться в лист ожидания' },
+  reg_closed: { he: 'ההרשמה סגורה', en: 'Sign-up closed', ru: 'Запись закрыта' },
+  reg_btn: { he: 'הרשמה', en: 'Sign up', ru: 'Записаться' },
+  reg_wait_btn: { he: 'לרשימת המתנה', en: 'Join waiting list', ru: 'В лист ожидания' },
+  reg_parent: { he: 'שם ההורה', en: 'Parent’s name', ru: 'Имя родителя' },
+  reg_ok: { he: 'ההרשמה התקבלה! נאשר אותה ונחזור אליכם.', en: 'Your sign-up was received! We’ll confirm it and get back to you.', ru: 'Запись получена! Мы подтвердим её и свяжемся с вами.' },
+  reg_ok_wait: { he: 'הקבוצה מלאה, ונרשמתם לרשימת ההמתנה. נחזור אליכם.', en: 'The group is full, so you’re on the waiting list. We’ll get back to you.', ru: 'Группа заполнена, вы в листе ожидания. Мы свяжемся с вами.' },
+  reg_choose: { he: 'בחרו…', en: 'Choose…', ru: 'Выберите…' },
+  required: { he: 'חובה', en: 'required', ru: 'обязательно' },
+  place_word: { he: 'מקום', en: 'Location', ru: 'Место' },
   // WhatsApp message templates
   wa_general: { he: 'שלום, אשמח לפרטים על החוגים בחממת ים', en: 'Hi, I’d like details about the Hamat Yam clubs', ru: 'Здравствуйте, хочу узнать о кружках Хамат Ям' },
   wa_club: { he: 'שלום, אשמח לפרטים על חוג {x} בחממת ים', en: 'Hi, I’d like details about {x} at Hamat Yam', ru: 'Здравствуйте, хочу узнать о кружке «{x}» в Хамат Ям' },
@@ -163,7 +181,7 @@ export function t(lang, key, vars) {
 
 /** Strings the browser needs (forms, filters, share). */
 export const CLIENT_KEYS = ['sending', 'sent_ok', 'sent_fail', 'err_required', 'err_consent', 'count_one', 'count_n', 'copied',
-  'wa_general', 'wa_club', 'wa_bd', 'wa_reg', 'wa_reg_head', 'wa_child', 'wa_grade', 'wa_name', 'wa_phone', 'wa_age', 'wa_date', 'wa_kids', 'wa_theme', 'wa_school', 'reg_title', 'tbu'];
+  'reg_ok', 'reg_ok_wait', 'wa_general', 'wa_club', 'wa_bd', 'wa_reg', 'wa_reg_head', 'wa_child', 'wa_grade', 'wa_name', 'wa_phone', 'wa_age', 'wa_date', 'wa_kids', 'wa_theme', 'wa_school', 'reg_title', 'tbu'];
 export const clientStrings = (lang) => Object.fromEntries(CLIENT_KEYS.map((k) => [k, t(lang, k)]));
 
 /** A content field: { he, en, ru } → the text in this language, falling back to Hebrew. */

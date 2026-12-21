@@ -1,5 +1,6 @@
 // Staff session, signed cookie (HMAC-SHA256). Same scheme as Parco and Kids Kingdom.
-//   admin – ADMIN_PASSWORD (one password for all managers)
+//   Staff users log in with email + password (users.mjs); ADMIN_PASSWORD alone logs in as the owner.
+//   The cookie carries { uid, role }; the API re-reads the user on every request.
 import crypto from 'node:crypto';
 
 const COOKIE = 'hy_admin';
@@ -41,9 +42,9 @@ export function checkPassword(given) {
   return null;
 }
 
-export function sessionCookie(req, role = 'admin', email = '') {
+export function sessionCookie(req, uid = 'owner') {
   const maxAge = MAX_AGE;
-  const token = sign({ role, ...(email ? { email } : {}), exp: Math.floor(Date.now() / 1000) + maxAge });
+  const token = sign({ uid, exp: Math.floor(Date.now() / 1000) + maxAge });
   const secure = new URL(req.url).protocol === 'https:' ? '; Secure' : '';
   return `${COOKIE}=${token}; HttpOnly; SameSite=Strict; Path=/; Max-Age=${maxAge}${secure}`;
 }

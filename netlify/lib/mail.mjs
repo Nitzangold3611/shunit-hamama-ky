@@ -21,3 +21,18 @@ export async function notifyInquiry(inq, to) {
   });
   return res.ok;
 }
+
+/** Any email through Resend. Returns { ok } or { error } (Hebrew). */
+export async function sendMail({ to, subject, html, text }) {
+  const key = getEnvVar('RESEND_API_KEY');
+  const from = getEnvVar('NOTIFY_FROM');
+  if (!key || !from) return { error: 'שליחת מייל לא מוגדרת (RESEND_API_KEY ו-NOTIFY_FROM ב-Netlify)' };
+  const list = String(to || '').split(',').map((e) => e.trim()).filter((e) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e));
+  if (!list.length) return { error: 'כתובת מייל לא תקינה' };
+  const res = await fetch('https://api.resend.com/emails', {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ from, to: list, subject: String(subject).slice(0, 200), html: html || `<div dir="rtl" style="font-family:Arial,sans-serif;white-space:pre-line">${esc(text)}</div>`, text }),
+  });
+  return res.ok ? { ok: true } : { error: 'שליחת המייל נכשלה' };
+}

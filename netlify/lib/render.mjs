@@ -172,10 +172,88 @@ export function homePage(ctx) {
 }
 
 function sessionsOf(c, clubId) {
-  return c.sessions.filter((s) => s.clubId === clubId).sort((a, b) => a.day - b.day || String(a.schoolId).localeCompare(String(b.schoolId)));
+  return c.sessions.filter((s) => s.clubId === clubId).sort((a, b) => a.day - b.day || (a.start || '').localeCompare(b.start || '') || String(a.schoolId).localeCompare(String(b.schoolId)));
 }
 const schoolName = (c, id, lang) => tx((c.schools.find((s) => s.id === id) || {}).name, lang) || id;
-const when = (s, lang) => [lang === 'he' ? `${t(lang, 'day_word')} ${DAYS.he[s.day]}` : DAYS[lang][s.day], s.time].filter(Boolean).join(' · ');
+const isCenter = (c, id) => !!(c.schools.find((s) => s.id === id) || {}).center;
+const timeOf = (s) => [s.start, s.end].filter(Boolean).join('–');
+const when = (s, lang) => [lang === 'he' ? `${t(lang, 'day_word')} ${DAYS.he[s.day]}` : DAYS[lang][s.day], timeOf(s)].filter(Boolean).join(' · ');
+
+/** Sign-up state of a group: approved count, minimum to open, places left. */
+function groupStatus(ctx, g) {
+  const { lang, c } = ctx;
+  const n = (c.counts?.[g.id]?.approved) || 0;
+  const full = g.max > 0 && n >= g.max;
+  const parts = [`<span class="gs-n">${esc(t(lang, 'reg_count', { n }))}</span>`];
+  let bar = '';
+  if (g.min > 0) {
+    const pct = Math.min(100, Math.round((n / g.min) * 100));
+    bar = `<div class="gbar" role="img" aria-label="${esc(t(lang, 'reg_count', { n }) + ' / ' + g.min)}"><i style="width:${pct}%"></i></div>`;
+    parts.push(n >= g.min ? `<span class="gs-ok">✓ ${esc(t(lang, 'reg_opens'))}</span>` : `<span class="gs-min">${esc(t(lang, 'reg_missing', { k: g.min - n }))}</span>`);
+  }
+  if (g.max > 0) parts.push(full ? `<span class="gs-full">${esc(t(lang, 'reg_full'))}</span>` : `<span>${esc(t(lang, 'seats_left', { n: g.max - n }))}</span>`);
+  return { full, html: `<div class="gstat">${parts.join('')}</div>${bar}${g.min > 0 ? `<div class="gs-note">${esc(t(lang, 'reg_min', { m: g.min }))}</div>` : ''}` };
+}
+
+function regButton(ctx, g, club, full) {
+  const { lang, c } = ctx;
+  if (g.regOpen === false) return `<span class="tag">${esc(t(lang, 'reg_closed'))}</span>`;
+  return `<button type="button" class="btn btn-alt sm js-reg" data-group="${esc(g.id)}" data-club="${esc(club.id)}" data-cname="${esc(tx(club.name, lang))}" data-sname="${esc(schoolName(c, g.schoolId, lang))}" data-when="${esc(when(g, lang))}">${esc(t(lang, full ? 'reg_wait_btn' : 'reg_btn'))}</button>`;
+}
+
+/** The club's registration form fields, as a <template> the dialog copies. */
+function regTemplate(ctx, club) {
+  const { lang } = ctx;
+  const req = (f) => (f.required ? ' required' : '');
+  const star = (f) => (f.required ? '' : ` <span>${esc(t(lang, 'f_optional'))}</span>`);
+  const fields = (club.regFields || []).map((f) => {
+    const label = esc(tx(f.label, lang));
+    const name = `a_${f.id}`;
+    if (f.type === 'checkbox') return `<label class="chk"><input type="checkbox" name="${name}" data-ans="${esc(f.id)}"${req(f)}> ${label}</label>`;
+    if (f.type === 'textarea') return `<label>${label}${star(f)}<textarea name="${name}" data-ans="${esc(f.id)}"${req(f)} style="min-height:70px"></textarea></label>`;
+    if (f.type === 'select') {
+      const he = f.options?.he || [];
+      const shown = (f.options?.[lang] || []).length === he.length ? f.options[lang] : he;
+      return `<label>${label}${star(f)}<select name="${name}" data-ans="${esc(f.id)}"${req(f)}><option value="">${esc(t(lang, 'reg_choose'))}</option>${he.map((v, i) => `<option value="${esc(v)}">${esc(shown[i])}</option>`).join('')}</select></label>`;
+    }
+    const type = ['number', 'date', 'email', 'tel'].includes(f.type) ? f.type : 'text';
+    return `<label>${label}${star(f)}<input type="${type}" name="${name}" data-ans="${esc(f.id)}"${req(f)}${type === 'tel' || type === 'email' ? ' dir="ltr"' : ''}></label>`;
+  }).join('\n');
+  return `<template id="rf-${esc(club.id)}">${fields}</template>`;
+}
+
+function regDialog(ctx, clubs) {
+  const { lang } = ctx;
+  return `${clubs.map((x) => regTemplate(ctx, x)).join('')}
+<dialog class="regdlg" id="regdlg" aria-labelledby="regdlg-t">
+<form class="cform js-reg-form" novalidate>
+<div class="dlg-head"><h2 id="regdlg-t"></h2><button type="button" class="dlg-x js-close" aria-label="${esc(t(lang, 'close'))}">×</button></div>
+<p class="dlg-sub"></p>
+<p hidden><label>website <input name="website" tabindex="-1" autocomplete="off"></label></p>
+<input type="hidden" name="groupId">
+<div class="rf-slot"></div>
+<div class="row2"><label>${esc(t(lang, 'reg_parent'))}<input name="parentName" autocomplete="name" required></label><label>${esc(t(lang, 'f_phone'))}<input name="phone" type="tel" autocomplete="tel" inputmode="tel" required dir="ltr"></label></div>
+<label>${esc(t(lang, 'f_email'))} <span>${esc(t(lang, 'f_optional'))}</span><input name="email" type="email" autocomplete="email" dir="ltr"></label>
+<label class="chk"><input type="checkbox" name="consent" value="1"> ${esc(t(lang, 'f_consent'))}</label>
+<div class="sendrow"><button class="btn btn-alt" type="submit">${esc(t(lang, 'reg_btn'))}</button><a class="btn btn-wa js-wa" href="https://wa.me/" target="_blank" rel="noopener">${WA_ICON}WhatsApp</a></div>
+<div class="status" role="status" aria-live="polite"></div>
+</form>
+</dialog>`;
+}
+
+function groupCard(ctx, g, club, { showClub = false } = {}) {
+  const { lang, c } = ctx;
+  const st = groupStatus(ctx, g);
+  const sn = schoolName(c, g.schoolId, lang);
+  const note = tx(g.note, lang);
+  return `<article class="sc" data-school="${esc(g.schoolId)}" data-club="${esc(g.clubId)}">
+<div class="sc-top">${showClub ? icon(club.icon, club.color, club.stroke, 56, 32) : ''}<div>${showClub ? `<h3>${esc(tx(club.name, lang))}</h3>` : `<h3>${esc(sn)}</h3>`}<div class="where">${showClub ? esc(isCenter(c, g.schoolId) ? sn : t(lang, 'school_of', { x: sn })) : esc(when(g, lang))}</div></div></div>
+${showClub ? `<div class="when"><span>${esc(when(g, lang))}</span>${note ? `<span class="tag">${esc(note)}</span>` : ''}</div>` : note ? `<div class="when"><span class="tag">${esc(note)}</span></div>` : ''}
+${st.html}
+<div class="reg">${regButton(ctx, g, club, st.full)}</div>
+${showClub ? `<a class="btn btn-info sm" href="${esc(pathFor('/clubs/' + club.id, lang))}">${esc(t(lang, 'more_info_club'))}</a>` : ''}
+</article>`;
+}
 
 function shareBox(ctx, club, url) {
   const { lang } = ctx;
@@ -206,7 +284,7 @@ export function clubPage(ctx, club) {
   const desc = clip(tx(club.seoDescription, lang) || t(lang, 'club_desc', { x: name, s: tx(club.short, lang) }), 170);
   const image = shareImage(club.image, origin);
   const items = tx(club.items, lang) || [];
-  const schoolList = sess.length ? `<h2>${esc(t(lang, 'in_schools'))}</h2><ul class="slist">${sess.map((s) => `<li><b>${esc(schoolName(c, s.schoolId, lang))}</b> · ${esc(when(s, lang))}${tx(s.note, lang) ? ' · ' + esc(tx(s.note, lang)) : ''}</li>`).join('')}</ul><p class="note" style="margin:-12px 0 24px"><a href="${esc(pathFor('/schools', lang))}">${esc(t(lang, 'all_school_clubs'))}</a></p>` : '';
+  const groupsHtml = `<section class="band groups" id="groups"><div class="wrap"><div class="head"><h2>${esc(t(lang, 'groups_t'))}</h2><p>${esc(t(lang, 'groups_p'))}</p></div>${sess.length ? `<div class="sgrid">${sess.map((g) => groupCard(ctx, g, club)).join('')}</div>` : `<p class="empty">${esc(t(lang, 'no_groups'))}</p>`}</div></section>${regDialog(ctx, [club])}`;
   const ld = { '@context': 'https://schema.org', '@type': 'Course', name, description: tx(club.lead, lang) || desc, url, image, inLanguage: lang, provider: { '@type': 'EducationalOrganization', name: t(lang, 'brand'), url: base + pathFor('/', lang) } };
   return head(ctx, { title, desc, path, image, ld })
     + `<body data-page="club" data-club="${esc(club.id)}">` + header(ctx, 'clubs', path) + `
@@ -225,35 +303,27 @@ ${club.image ? `<figure class="cimg"><img src="${esc(club.image)}" alt="${esc(tx
 <h2>${esc(t(lang, 'about_club'))}</h2>
 <p style="margin:0 0 24px;white-space:pre-line">${esc(tx(club.lead, lang))}</p>
 ${items.length ? `<h2>${esc(t(lang, 'what_we_do'))}</h2><ul>${items.map((i) => `<li>${esc(i)}</li>`).join('')}</ul>` : ''}
-${schoolList}
-<a class="btn btn-alt" href="#contact">${esc(t(lang, 'trial_btn'))}</a>
+<a class="btn btn-alt" href="${sess.length ? '#groups' : '#contact'}">${esc(t(lang, sess.length ? 'reg_btn' : 'trial_btn'))}</a>
 ${shareBox(ctx, club, url)}
 </div>
 <aside class="facts" aria-label="${esc(t(lang, 'details'))}">
 <div class="ages"><span>${esc(t(lang, 'ages'))}</span><b>${esc(ages)}</b></div>
 <h2 style="font-size:24px">${esc(t(lang, 'details'))}</h2>
-<dl><dt>${esc(t(lang, 'days_hours'))}</dt><dd>${esc(schedule)}</dd><dt>${esc(t(lang, 'price'))}</dt><dd>${esc(price)}</dd><dt>${esc(t(lang, 'place'))}</dt><dd>${esc(sess.length ? t(lang, 'place_schools') : t(lang, 'place_default'))}</dd></dl>
+<dl><dt>${esc(t(lang, 'days_hours'))}</dt><dd>${esc(schedule)}</dd><dt>${esc(t(lang, 'price'))}</dt><dd>${esc(price)}</dd><dt>${esc(t(lang, 'place'))}</dt><dd>${esc(sess.length && sess.some((g) => !isCenter(c, g.schoolId)) ? t(lang, 'place_schools') : t(lang, 'place_default'))}</dd></dl>
 <p class="note">${esc(t(lang, 'details_note'))}</p>
 </aside>
 </div></section>
-` + contact(ctx, { kind: 'club', club, title: t(lang, 'join_t', { x: name }), intro: t(lang, 'join_p') }) + `</main>` + footer(ctx, t(lang, 'wa_club', { x: name }));
+` + groupsHtml + contact(ctx, { kind: 'club', club, title: t(lang, 'join_t', { x: name }), intro: t(lang, 'join_p') }) + `</main>` + footer(ctx, t(lang, 'wa_club', { x: name }));
 }
 
 export function schoolsPage(ctx) {
   const { lang, c, origin } = ctx;
-  const rows = [...c.sessions].sort((a, b) => a.day - b.day || schoolName(c, a.schoolId, lang).localeCompare(schoolName(c, b.schoolId, lang)));
+  const rows = c.sessions.filter((g) => !isCenter(c, g.schoolId)).sort((a, b) => a.day - b.day || (a.start || '').localeCompare(b.start || '') || schoolName(c, a.schoolId, lang).localeCompare(schoolName(c, b.schoolId, lang)));
   const clubOf = (id) => c.clubs.find((x) => x.id === id);
-  const cards = rows.map((s) => {
-    const club = clubOf(s.clubId); const sn = schoolName(c, s.schoolId, lang); const cn = tx(club.name, lang); const w = when(s, lang); const note = tx(s.note, lang);
-    return `<article class="sc" data-school="${esc(s.schoolId)}" data-club="${esc(s.clubId)}" data-session="${esc(s.id)}" data-cname="${esc(cn)}" data-sname="${esc(sn)}" data-when="${esc(w)}">
-<div class="sc-top">${icon(club.icon, club.color, club.stroke, 56, 32)}<div><h3>${esc(cn)}</h3><div class="where">${esc(t(lang, 'school_of', { x: sn }))}</div></div></div>
-<div class="when"><span>${esc(w)}</span>${note ? `<span class="tag">${esc(note)}</span>` : ''}</div>
-<div class="reg"><span class="reg-l">${esc(t(lang, 'register'))}:</span><a class="btn btn-wa sm js-reg-wa" href="https://wa.me/" target="_blank" rel="noopener">${WA_ICON}WhatsApp</a><button type="button" class="btn btn-mail sm js-reg-form">${MAIL_ICON}${esc(t(lang, 'reg_form'))}</button></div>
-<a class="btn btn-info sm" href="${esc(pathFor('/clubs/' + club.id, lang))}">${esc(t(lang, 'more_info_club'))}</a>
-</article>`;
-  }).join('');
+  const cards = rows.map((g) => groupCard(ctx, g, clubOf(g.clubId), { showClub: true })).join('');
   const schools = [...new Set(rows.map((s) => s.schoolId))].map((id) => [id, schoolName(c, id, lang)]).sort((a, b) => a[1].localeCompare(b[1]));
-  const clubs = [...new Set(rows.map((s) => s.clubId))].map((id) => [id, tx(clubOf(id).name, lang)]).sort((a, b) => a[1].localeCompare(b[1]));
+  const clubIds = [...new Set(rows.map((s) => s.clubId))];
+  const clubs = clubIds.map((id) => [id, tx(clubOf(id).name, lang)]).sort((a, b) => a[1].localeCompare(b[1]));
   const opts = (arr) => arr.map(([v, l]) => `<option value="${esc(v)}">${esc(l)}</option>`).join('');
   return head(ctx, { title: `${t(lang, 'schools_t')} – ${t(lang, 'brand')}`, desc: t(lang, 'schools_desc'), path: '/schools', image: shareImage('', origin) })
     + `<body data-page="schools">` + header(ctx, 'schools', '/schools') + `
@@ -269,24 +339,12 @@ ${icon('cube', '#22D3EE', '#03141C', 120, 68)}
 <button type="button" class="btn btn-mail" id="f-clear">${esc(t(lang, 'clear'))}</button>
 </form>
 <p class="count" id="f-count" role="status" aria-live="polite">${esc(t(lang, 'count_n', { n: rows.length }))}</p>
+<p class="note" style="margin:-8px 0 16px">${esc(t(lang, 'groups_p'))}</p>
 <div class="sgrid" id="sgrid">${cards}</div>
 <p class="empty" id="f-empty" hidden>${esc(t(lang, 'empty'))}</p>
 <p class="note">${esc(t(lang, 'schedule_note'))}</p>
 </div></section>
-<dialog class="regdlg" id="regdlg" aria-labelledby="regdlg-t">
-<form class="cform js-form" data-kind="registration" novalidate>
-<div class="dlg-head"><h2 id="regdlg-t"></h2><button type="button" class="dlg-x js-close" aria-label="${esc(t(lang, 'close'))}">×</button></div>
-<p class="dlg-sub"></p>
-<p hidden><label>website <input name="website" tabindex="-1" autocomplete="off"></label></p>
-<input type="hidden" name="sessionId"><input type="hidden" name="clubId">
-<div class="row2"><label>${esc(t(lang, 'f_child'))}<input name="childName" autocomplete="off"></label><label>${esc(t(lang, 'f_grade'))}<input name="grade" autocomplete="off"></label></div>
-<div class="row2"><label>${esc(t(lang, 'f_name'))}<input name="name" autocomplete="name" required></label><label>${esc(t(lang, 'f_phone'))}<input name="phone" type="tel" autocomplete="tel" inputmode="tel" required dir="ltr"></label></div>
-<label>${esc(t(lang, 'f_message'))} <span>${esc(t(lang, 'f_optional'))}</span><textarea name="message" style="min-height:70px"></textarea></label>
-<label class="chk"><input type="checkbox" name="consent" value="1"> ${esc(t(lang, 'f_consent'))}</label>
-<div class="sendrow"><button class="btn btn-mail" type="submit">${MAIL_ICON}${esc(t(lang, 'send_form'))}</button><a class="btn btn-wa js-wa" href="https://wa.me/" target="_blank" rel="noopener">${WA_ICON}${esc(t(lang, 'send_wa'))}</a></div>
-<div class="status" role="status" aria-live="polite"></div>
-</form>
-</dialog>
+${regDialog(ctx, clubIds.map(clubOf))}
 ` + contact(ctx, { kind: 'general', title: t(lang, 'contact_home_t'), intro: t(lang, 'schools_p') }) + `</main>` + footer(ctx, t(lang, 'wa_general'));
 }
 

@@ -1,4 +1,5 @@
 // Checks the content document before it is saved from the admin. Returns a list of Hebrew error messages.
+import { FIELD_TYPES, isTime } from './model.mjs';
 const ICONS = ['robot', 'cube', 'code', 'shield', 'printer', 'chat', 'party'];
 const LANGS = ['he', 'en', 'ru'];
 const isText = (v, max) => v == null || (typeof v === 'string' && v.length <= max);
@@ -28,6 +29,17 @@ export function validateContent(c) {
     for (const f of ['short', 'seoDescription']) if (!isML(x[f], 400)) e.push(`${n}: השדה ${f} ארוך מדי`);
     if (!isML(x.lead, 4000)) e.push(`${n}: ההסבר ארוך מדי`);
     if (!isMLList(x.items)) e.push(`${n}: רשימת "מה עושים בחוג" לא תקינה`);
+    const fids = new Set();
+    for (const [k, f] of (x.regFields || []).entries()) {
+      const fn = `${n}, שדה ${k + 1} בטופס ההרשמה`;
+      if (!/^[a-zA-Z0-9_]{1,30}$/.test(f.id || '') || fids.has(f.id) || ['parentName', 'phone', 'email', 'consent', 'groupId'].includes(f.id)) e.push(`${fn}: מזהה לא תקין או כפול`);
+      fids.add(f.id);
+      if (!FIELD_TYPES[f.type]) e.push(`${fn}: סוג לא תקין`);
+      if (!f.label?.he?.trim()) e.push(`${fn}: חסרה כותרת בעברית`);
+      if (!isML(f.label, 120)) e.push(`${fn}: כותרת ארוכה מדי`);
+      if (f.type === 'select' && !(f.options?.he || []).length) e.push(`${fn}: לשדה בחירה צריך אפשרויות`);
+    }
+    if ((x.regFields || []).length > 20) e.push(`${n}: עד 20 שדות בטופס`);
   }
   const schools = new Set();
   for (const [i, x] of (c.schools || []).entries()) {
@@ -39,9 +51,17 @@ export function validateContent(c) {
     const n = `שורה ${i + 1} בחוגים בבתי הספר`;
     if (!schools.has(x.schoolId)) e.push(`${n}: לא נבחר בית ספר`);
     if (!ids.has(x.clubId)) e.push(`${n}: לא נבחר חוג`);
-    if (!(Number.isInteger(x.day) && x.day >= 0 && x.day <= 4)) e.push(`${n}: יום לא תקין`);
-    if (!isText(x.time, 30) || !isML(x.note, 120)) e.push(`${n}: שעה או הערה ארוכות מדי`);
+    if (!(Number.isInteger(x.day) && x.day >= 0 && x.day <= 5)) e.push(`${n}: יום לא תקין`);
+    if (!isTime(x.start) || !isTime(x.end)) e.push(`${n}: שעה לא תקינה (HH:MM)`);
+    if (x.start && x.end && x.end <= x.start) e.push(`${n}: שעת הסיום לפני שעת ההתחלה`);
+    if (!isML(x.note, 120)) e.push(`${n}: הערה ארוכה מדי`);
+    if (!(Number.isInteger(x.min) && x.min >= 0 && x.min <= 500) || !(Number.isInteger(x.max) && x.max >= 0 && x.max <= 500)) e.push(`${n}: מינימום / מקסימום לא תקינים`);
+    if (x.max && x.min > x.max) e.push(`${n}: המינימום גדול מהמקסימום`);
+    if (!Array.isArray(x.teacherIds)) e.push(`${n}: מורים לא תקינים`);
+    if ((x.from && !/^\d{4}-\d{2}-\d{2}$/.test(x.from)) || (x.to && !/^\d{4}-\d{2}-\d{2}$/.test(x.to))) e.push(`${n}: תאריך לא תקין`);
   }
+  const tm = st.term || {};
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(tm.start || '') || !/^\d{4}-\d{2}-\d{2}$/.test(tm.end || '') || tm.end < tm.start) e.push('תאריכי שנת הפעילות לא תקינים');
   const b = c.birthdays || {};
   if (!isML(b.text, 3000) || !isML(b.capacity, 200) || !isML(b.price, 200)) e.push('ימי הולדת: טקסט ארוך מדי');
   return e;

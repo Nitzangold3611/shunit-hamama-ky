@@ -221,3 +221,16 @@ a.card:hover{transform:translateY(-6px);border-color:var(--cyan);box-shadow:0 10
   .brand .logo{height:46px}
   .brand b{font-size:24px}
 }
+
+/* groups: sign-up counts */
+.groups{padding-top:0}
+.gstat{display:flex;flex-wrap:wrap;gap:6px 14px;font-weight:600;font-size:15px;color:var(--soft)}
+.gs-n{color:var(--ink);font-weight:700}
+.gs-ok{color:var(--teal)}.gs-min{color:var(--pixel)}.gs-full{color:#FF9C8F}
+.gbar{height:8px;border-radius:99px;background:rgba(148,197,255,.15);overflow:hidden}
+.gbar i{display:block;height:100%;background:linear-gradient(90deg,var(--teal),var(--cyan));border-radius:inherit}
+[dir=rtl] .gbar i{margin-inline-start:0}
+.gs-note{font-size:14px;color:var(--soft);margin-top:-6px}
+.sc .reg .btn-alt{flex:1 1 auto}
+.regdlg .rf-slot{display:grid;gap:16px}
+.regdlg .rf-slot:empty{display:none}
