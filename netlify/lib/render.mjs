@@ -6,7 +6,7 @@ import { SCENE, SEA_STRIP, WA_ICON, MAIL_ICON, ICONS } from './art.mjs';
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const clip = (s, n) => { s = String(s || '').replace(/\s+/g, ' ').trim(); return s.length > n ? s.slice(0, n - 1).trimEnd() + '…' : s; };
 const VIDEO = '/assets/hero-beach';
-const ASSET_V = '8';
+const ASSET_V = '9';
 
 /** Page path in a language: path('/clubs/robotics', 'en') → '/en/clubs/robotics' */
 export const pathFor = (p, lang) => (lang === 'he' ? p : PREFIX[lang] + (p === '/' ? '/' : p));
@@ -133,7 +133,7 @@ const arrow = (lang) => (lang === 'he' ? '←' : '→');
 
 export function homePage(ctx) {
   const { lang, c, origin, base } = ctx;
-  const cards = c.clubs.filter((x) => x.home !== false).map((x) => `<a class="card" href="${esc(pathFor('/clubs/' + x.id, lang))}">${icon(x.icon, x.color, x.stroke)}<h3>${esc(tx(x.name, lang))}</h3><p>${esc(tx(x.short, lang))}</p><span class="more">${esc(t(lang, 'more_info'))} ${arrow(lang)}</span></a>`).join('');
+  const cards = c.clubs.filter((x) => x.home !== false).map((x) => `<a class="card${x.image ? ' has-img' : ''}" href="${esc(pathFor('/clubs/' + x.id, lang))}">${x.image ? `<div class="card-img"><img src="${esc(x.image)}" alt="" loading="lazy" width="640" height="400"><span class="card-badge">${icon(x.icon, x.color, x.stroke, 48, 28)}</span></div>` : icon(x.icon, x.color, x.stroke)}<h3>${esc(tx(x.name, lang))}</h3><p>${esc(tx(x.short, lang))}</p><span class="more">${esc(t(lang, 'more_info'))} ${arrow(lang)}</span></a>`).join('');
   const video = `<video class="bgvid" autoplay muted loop playsinline preload="auto" poster="${VIDEO}-poster.jpg" aria-hidden="true"><source src="${VIDEO}-360.mp4" type="video/mp4" media="(max-width: 700px)"><source src="${VIDEO}-720.mp4" type="video/mp4"></video><div class="shade" aria-hidden="true"></div>`;
   const ld = { '@context': 'https://schema.org', '@type': 'EducationalOrganization', name: t(lang, 'brand'), description: t(lang, 'home_desc'), url: base + pathFor('/', lang), logo: `${origin}/assets/logo-hamama.png`, address: { '@type': 'PostalAddress', addressLocality: lang === 'he' ? 'קריית ים' : lang === 'ru' ? 'Кирьят-Ям' : 'Kiryat Yam', addressCountry: 'IL' }, ...(c.settings.email ? { email: c.settings.email } : {}) };
   return head(ctx, { title: `${t(lang, 'brand')} – ${t(lang, 'hero_title')}`, desc: t(lang, 'home_desc'), path: '/', image: shareImage('', origin), ld })
@@ -247,7 +247,7 @@ function groupCard(ctx, g, club, { showClub = false } = {}) {
   const sn = schoolName(c, g.schoolId, lang);
   const note = tx(g.note, lang);
   return `<article class="sc" data-school="${esc(g.schoolId)}" data-club="${esc(g.clubId)}">
-<div class="sc-top">${showClub ? icon(club.icon, club.color, club.stroke, 56, 32) : ''}<div>${showClub ? `<h3>${esc(tx(club.name, lang))}</h3>` : `<h3>${esc(sn)}</h3>`}<div class="where">${showClub ? esc(isCenter(c, g.schoolId) ? sn : t(lang, 'school_of', { x: sn })) : esc(when(g, lang))}</div></div></div>
+<div class="sc-top">${showClub ? (club.image ? `<img class="sc-thumb" src="${esc(club.image)}" alt="" loading="lazy" width="64" height="64">` : icon(club.icon, club.color, club.stroke, 56, 32)) : ''}<div>${showClub ? `<h3>${esc(tx(club.name, lang))}</h3>` : `<h3>${esc(sn)}</h3>`}<div class="where">${showClub ? esc(isCenter(c, g.schoolId) ? sn : t(lang, 'school_of', { x: sn })) : esc(when(g, lang))}</div></div></div>
 ${showClub ? `<div class="when"><span>${esc(when(g, lang))}</span>${note ? `<span class="tag">${esc(note)}</span>` : ''}</div>` : note ? `<div class="when"><span class="tag">${esc(note)}</span></div>` : ''}
 ${tx(g.desc, lang) ? `<p class="sc-desc">${esc(tx(g.desc, lang))}</p>` : ''}
 ${st.html}

@@ -235,3 +235,12 @@ a.card:hover{transform:translateY(-6px);border-color:var(--cyan);box-shadow:0 10
 .regdlg .rf-slot{display:grid;gap:16px}
 .regdlg .rf-slot:empty{display:none}
 .sc-desc{margin:10px 0 4px;color:var(--soft);font-size:15px;line-height:1.6}
+/* club photos instead of icons */
+.card.has-img{padding-top:0;overflow:hidden}
+.card-img{position:relative;margin:0 -24px 6px;aspect-ratio:16/10;overflow:visible}
+.card-img img{display:block;width:100%;height:100%;object-fit:cover;border-radius:22px 22px 0 0;transition:transform .4s}
+a.card:hover .card-img img{transform:scale(1.04)}
+.card-img::after{content:"";position:absolute;inset:0;border-radius:22px 22px 0 0;background:linear-gradient(180deg,rgba(6,17,31,0) 55%,rgba(6,17,31,.55) 100%);pointer-events:none}
+.card-badge{position:absolute;bottom:-20px;inset-inline-start:20px;z-index:1;border-radius:16px;box-shadow:0 6px 18px rgba(0,0,0,.35);line-height:0}
+.card.has-img h3{margin-top:18px}
+.sc-thumb{width:64px;height:64px;border-radius:16px;object-fit:cover;flex:none;border:1px solid var(--edge)}
