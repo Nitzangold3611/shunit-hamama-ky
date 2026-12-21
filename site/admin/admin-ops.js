@@ -544,3 +544,29 @@ window.HYA_OPS = {
   teacherDash, unavailSoon, click, invite,
 };
 }
+
+/* show / hide password: an eye button on every password field (login, invite, account) */
+{
+  const EYE = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+  const EYE_OFF = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M17.94 17.94A10 10 0 0 1 12 19c-7 0-11-7-11-7a18 18 0 0 1 5.06-5.94M9.9 4.24A9 9 0 0 1 12 5c7 0 11 7 11 7a18 18 0 0 1-2.16 3.19M14.12 14.12a3 3 0 1 1-4.24-4.24M1 1l22 22"/></svg>';
+  const add = (root) => {
+    for (const inp of root.querySelectorAll?.('input[type=password]:not([data-pw])') || []) {
+      inp.dataset.pw = '1';
+      const wrap = document.createElement('span'); wrap.className = 'pw-wrap';
+      inp.parentNode.insertBefore(wrap, inp); wrap.appendChild(inp);
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'pw-eye'; b.innerHTML = EYE; b.setAttribute('aria-label', 'הצגת הסיסמה'); b.setAttribute('aria-pressed', 'false');
+      b.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const show = inp.type === 'password';
+        inp.type = show ? 'text' : 'password';
+        b.innerHTML = show ? EYE_OFF : EYE;
+        b.setAttribute('aria-label', show ? 'הסתרת הסיסמה' : 'הצגת הסיסמה'); b.setAttribute('aria-pressed', String(show));
+        inp.focus();
+      });
+      wrap.appendChild(b);
+    }
+  };
+  const go = () => { add(document); new MutationObserver((ms) => ms.forEach((m) => m.addedNodes.forEach((n) => n.nodeType === 1 && add(n)))).observe(document.body, { childList: true, subtree: true }); };
+  if (document.body) go(); else document.addEventListener('DOMContentLoaded', go);
+}
